@@ -1,11 +1,13 @@
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    field_serializer,
     field_validator,
     model_validator,
 )
@@ -62,6 +64,7 @@ class CompetitionCategoryUpdate(BaseModel):
     criteria: list[CompetitionCriterion] | None = Field(default=None, max_length=20)
     visible_from: datetime | None = None
     submission_deadline: datetime | None = None
+    results_visible: bool | None = None
 
     _normalize_name = field_validator("name", mode="before")(_normalize_text)
     _normalize_description = field_validator("description", mode="before")(_normalize_text)
@@ -89,6 +92,7 @@ class CompetitionCategoryResponse(BaseModel):
     criteria: list[CompetitionCriterion]
     visible_from: datetime
     submission_deadline: datetime
+    results_visible: bool
     created_at: datetime
     updated_at: datetime
 
@@ -130,6 +134,48 @@ class CompetitionEntryTeamResponse(BaseModel):
     name: str
 
 
+class CompetitionCriterionScore(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    criterion_index: int = Field(ge=0)
+    points: Decimal = Field(ge=0, max_digits=8, decimal_places=2)
+
+    @field_serializer("points")
+    def serialize_points(self, value: Decimal) -> float:
+        return float(value)
+
+
+class CompetitionEntryEvaluationUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    criterion_scores: list[CompetitionCriterionScore] = Field(
+        default_factory=list, max_length=20
+    )
+    score: Decimal | None = Field(
+        default=None,
+        ge=0,
+        max_digits=10,
+        decimal_places=2,
+    )
+    feedback: str | None = Field(default=None, min_length=1, max_length=10_000)
+
+    @model_validator(mode="after")
+    def require_score(self) -> "CompetitionEntryEvaluationUpdate":
+        if not self.criterion_scores and self.score is None:
+            raise ValueError("criterion_scores are required")
+        return self
+
+
+class CompetitionEntryEvaluationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    score: float
+    criterion_scores: list[CompetitionCriterionScore]
+    feedback: str | None
+    evaluated_by: CompetitionEntryUserResponse | None
+    evaluated_at: datetime
+
+
 class CompetitionEntryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -139,6 +185,7 @@ class CompetitionEntryResponse(BaseModel):
     submitted_by: CompetitionEntryUserResponse | None
     created_at: datetime
     updated_at: datetime
+    evaluation: CompetitionEntryEvaluationResponse | None = None
 
     @classmethod
     def from_entry(cls, entry: CompetitionEntry) -> "CompetitionEntryResponse":
@@ -153,9 +200,25 @@ class CompetitionEntryResponse(BaseModel):
             ),
             created_at=entry.created_at,
             updated_at=entry.updated_at,
+            evaluation=(
+                CompetitionEntryEvaluationResponse.model_validate(entry)
+                if entry.score is not None
+                else None
+            ),
         )
 
 
 class CompetitionEntryListResponse(BaseModel):
     items: list[CompetitionEntryResponse]
     total: int
+
+
+class CompetitionLeaderboardEntry(BaseModel):
+    rank: int
+    team_public_id: uuid.UUID
+    team_name: str
+    total_score: float
+
+
+class CompetitionLeaderboardResponse(BaseModel):
+    items: list[CompetitionLeaderboardEntry]

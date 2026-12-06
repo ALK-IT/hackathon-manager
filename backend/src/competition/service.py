@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
@@ -8,14 +9,18 @@ from src.competition.exceptions import (
     CompetitionCategoryNameTakenError,
     CompetitionCategoryNotFoundError,
     CompetitionCategoryPermissionDeniedError,
+    CompetitionEntryNotFoundError,
+    InvalidCriterionScoresError,
     InvalidSubmissionDeadlineError,
     SubmissionDeadlinePassedError,
+    SubmissionNotClosedError,
 )
 from src.competition.models import CompetitionCategory, CompetitionEntry
 from src.competition.repository import CompetitionRepository
 from src.competition.schemas import (
     CompetitionCategoryCreate,
     CompetitionCategoryUpdate,
+    CompetitionEntryEvaluationUpdate,
     CompetitionEntryUpsert,
 )
 from src.hackathon_tasks.exceptions import (
@@ -198,6 +203,71 @@ class CompetitionService:
         if entry is None:
             raise CompetitionCategoryNotFoundError()
         return entry
+
+    async def evaluate_entry(
+        self,
+        hackathon_public_id: uuid.UUID,
+        category_public_id: uuid.UUID,
+        entry_public_id: uuid.UUID,
+        data: CompetitionEntryEvaluationUpdate,
+        current_user: User,
+    ) -> CompetitionEntry:
+        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        category = await self._get_category(category_public_id, hackathon_public_id)
+        if datetime.now(UTC) < category.submission_deadline:
+            raise SubmissionNotClosedError()
+        entry = await self.repository.get_entry_for_update(entry_public_id, category.id)
+        if entry is None:
+            raise CompetitionEntryNotFoundError()
+
+        criteria = category.criteria
+        scores = sorted(data.criterion_scores, key=lambda item: item.criterion_index)
+        if criteria:
+            if len(scores) != len(criteria) or [item.criterion_index for item in scores] != list(
+                range(len(criteria))
+            ):
+                raise InvalidCriterionScoresError()
+            for criterion, criterion_score in zip(criteria, scores, strict=True):
+                if criterion_score.points > Decimal(str(criterion["max_points"])):
+                    raise InvalidCriterionScoresError()
+            final_score = sum((item.points for item in scores), Decimal(0))
+        elif data.score is not None:
+            final_score = data.score
+        else:
+            raise InvalidCriterionScoresError()
+
+        try:
+            entry.criterion_scores = [
+                {
+                    "criterion_index": item.criterion_index,
+                    "points": float(item.points),
+                }
+                for item in scores
+            ]
+            entry.score = final_score
+            entry.feedback = data.feedback
+            entry.evaluated_at = datetime.now(UTC)
+            entry.evaluated_by = current_user
+            await self.repository.commit()
+            await self.repository.refresh_updated_at(entry)
+            return entry
+        except SQLAlchemyError:
+            await self.repository.rollback()
+            raise
+
+    async def category_leaderboard(
+        self,
+        hackathon_public_id: uuid.UUID,
+        category_public_id: uuid.UUID,
+        current_user: User,
+    ) -> list[tuple[int, uuid.UUID, str, Decimal]]:
+        hackathon = await self._get_hackathon(hackathon_public_id)
+        category = await self._get_category(category_public_id, hackathon_public_id)
+        if can_manage_hackathon(hackathon, current_user):
+            return await self.repository.category_leaderboard(category.id)
+        if not category.results_visible or datetime.now(UTC) < hackathon.end_date:
+            raise CompetitionCategoryPermissionDeniedError()
+        return await self.repository.category_leaderboard(category.id)
 
     @staticmethod
     def _validate_deadline(submission_deadline: datetime, hackathon: Hackathon) -> None:

@@ -1,12 +1,15 @@
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
+    Boolean,
     DateTime,
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -59,6 +62,12 @@ class CompetitionCategory(Base):
         DateTime(timezone=True),
         nullable=False,
     )
+    results_visible: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -109,6 +118,27 @@ class CompetitionEntry(Base):
         index=True,
         nullable=True,
     )
+    score: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    criterion_scores: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB,
+        default=list,
+        server_default=text("'[]'::jsonb"),
+        nullable=False,
+    )
+    feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
+    evaluated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    evaluated_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "users.id",
+            name="fk_competition_entries_evaluated_by_id_users",
+            ondelete="SET NULL",
+        ),
+        index=True,
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -125,4 +155,7 @@ class CompetitionEntry(Base):
     team: Mapped["Team"] = relationship(back_populates="competition_entries")
     submitted_by: Mapped["User | None"] = relationship(
         foreign_keys=[submitted_by_id],
+    )
+    evaluated_by: Mapped["User | None"] = relationship(
+        foreign_keys=[evaluated_by_id],
     )
