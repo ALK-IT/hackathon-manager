@@ -8,6 +8,7 @@ from src.notifications.repository import NotificationRepository
 STATUS_CHANGED_KIND = "registration_status_changed"
 ARTICLE_PUBLISHED_KIND = "article_published"
 TEAM_CHANGED_KIND = "team_changed"
+SCHEDULE_ITEM_ADDED_KIND = "schedule_item_added"
 
 
 class NotificationService:
@@ -88,6 +89,28 @@ class NotificationService:
         )
         self.repository.add(notification)
         return notification
+
+    async def notify_schedule_item_added(
+        self,
+        *,
+        user_ids: list[int],
+        hackathon_name: str,
+        hackathon_public_id: uuid.UUID,
+        item_title: str,
+    ) -> list[Notification]:
+        """Stage schedule notifications in the caller's transaction."""
+        notifications = [
+            Notification(
+                user_id=user_id,
+                kind=SCHEDULE_ITEM_ADDED_KIND,
+                title=item_title[:255],
+                message=f"Nowy punkt programu w hackathonie {hackathon_name}: {item_title}",
+                target_url=f"/hackathons/{hackathon_public_id}",
+            )
+            for user_id in user_ids
+        ]
+        self.repository.add_all(notifications)
+        return notifications
 
     async def list_for_user(
         self,
