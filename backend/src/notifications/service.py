@@ -7,6 +7,7 @@ from src.notifications.repository import NotificationRepository
 
 STATUS_CHANGED_KIND = "registration_status_changed"
 ARTICLE_PUBLISHED_KIND = "article_published"
+TEAM_CHANGED_KIND = "team_changed"
 
 
 class NotificationService:
@@ -65,6 +66,28 @@ class NotificationService:
         ]
         self.repository.add_all(notifications)
         return notifications
+
+    async def notify_team_changed(
+        self,
+        *,
+        user_id: int,
+        hackathon_name: str,
+        hackathon_public_id: uuid.UUID,
+        team_name: str,
+    ) -> Notification:
+        """Stage a team-change notification in the caller's transaction."""
+        notification = Notification(
+            user_id=user_id,
+            kind=TEAM_CHANGED_KIND,
+            title="Zmiana drużyny",
+            message=(
+                f"Organizator przypisał Cię do drużyny „{team_name}” "
+                f"w hackathonie {hackathon_name}."
+            ),
+            target_url=f"/hackathons/{hackathon_public_id}",
+        )
+        self.repository.add(notification)
+        return notification
 
     async def list_for_user(
         self,

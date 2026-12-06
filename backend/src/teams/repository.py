@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -107,6 +109,60 @@ class TeamRepository:
         )
         result = await self.session.execute(statement)
         return list(result.scalars().all()), int(total or 0)
+
+    async def get_team_by_public_id_for_update(
+        self,
+        team_public_id: uuid.UUID,
+        hackathon_id: int,
+    ) -> Team | None:
+        result = await self.session.scalars(
+            select(Team)
+            .where(
+                Team.public_id == team_public_id,
+                Team.hackathon_id == hackathon_id,
+            )
+            .options(
+                selectinload(
+                    Team.registrations.and_(
+                        Registration.status == RegistrationStatus.ACCEPTED
+                    )
+                ).selectinload(Registration.user)
+            )
+            .with_for_update()
+        )
+        return result.unique().one_or_none()
+
+    async def get_team_by_public_id(
+        self,
+        team_public_id: uuid.UUID,
+    ) -> Team | None:
+        result = await self.session.scalars(
+            select(Team)
+            .where(Team.public_id == team_public_id)
+            .options(
+                selectinload(
+                    Team.registrations.and_(
+                        Registration.status == RegistrationStatus.ACCEPTED
+                    )
+                ).selectinload(Registration.user)
+            )
+        )
+        return result.unique().one_or_none()
+
+    async def name_taken(self, hackathon_id: int, name: str) -> bool:
+        result = await self.session.scalar(
+            select(func.count(Team.id)).where(
+                Team.hackathon_id == hackathon_id,
+                Team.name == name,
+            )
+        )
+        return bool(result)
+
+    async def commit(self) -> None:
+        await self.session.commit()
+
+    async def rollback(self) -> None:
+        await self.session.rollback()
 
     async def create(self, team: Team) -> Team:
         async with self.session.begin_nested():

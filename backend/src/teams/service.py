@@ -1,6 +1,7 @@
 import uuid
+from datetime import UTC, datetime
 
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from src.auth.models import User
 from src.common.sqlalchemy import get_integrity_error_constraint
@@ -8,9 +9,16 @@ from src.hackathons.access import can_manage_hackathon
 from src.hackathons.exceptions import HackathonNotFoundError
 from src.hackathons.models import Hackathon
 from src.hackathons.repository import HackathonRepository
+from src.notifications.service import NotificationService
+from src.registration.exceptions import RegistrationNotFoundError
+from src.registration.models import RegistrationStatus
+from src.registration.repository import RegistrationRepository
 from src.teams.exceptions import (
+    TeamChangeLockedError,
+    TeamDeletionBlockedError,
     TeamFullError,
     TeamJoinCodeGenerationError,
+    TeamMemberMismatchError,
     TeamNameAlreadyExistsError,
     TeamNotFoundError,
     TeamPermissionDeniedError,
@@ -27,10 +35,22 @@ JOIN_CODE_CONSTRAINTS = {"teams_join_code_key", "uq_team_join_code"}
 
 class TeamService:
     def __init__(
-        self, repository: TeamRepository, hackathon_repository: HackathonRepository
+        self,
+        repository: TeamRepository,
+        hackathon_repository: HackathonRepository,
+        registration_repository: RegistrationRepository | None = None,
+        notification_service: NotificationService | None = None,
     ) -> None:
         self.repository = repository
         self.hackathon_repository = hackathon_repository
+        self.registration_repository = registration_repository
+        self.notification_service = notification_service
+
+    async def _commit(self) -> None:
+        await self.repository.commit()
+
+    async def _rollback(self) -> None:
+        await self.repository.rollback()
 
     async def create_team(self, request: TeamCreateRequest, hackathon: Hackathon) -> Team:
         self._ensure_teams_enabled(hackathon)
@@ -136,6 +156,159 @@ class TeamService:
         if not can_manage_hackathon(hackathon, user):
             raise TeamPermissionDeniedError()
         return await self.repository.get_teams(hackathon.id, limit=limit, offset=offset)
+
+    async def get_team_detail(self, team_public_id: uuid.UUID) -> Team:
+        team = await self.repository.get_team_by_public_id(team_public_id)
+        if team is None:
+            raise TeamNotFoundError()
+        return team
+
+    async def manager_create_team(
+        self,
+        hackathon_public_id: uuid.UUID,
+        name: str,
+        current_user: User,
+    ) -> Team:
+        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        team = await self.create_team(TeamCreateRequest(action="create", name=name), hackathon)
+        await self._commit()
+        return team
+
+    async def manager_rename_team(
+        self,
+        hackathon_public_id: uuid.UUID,
+        team_public_id: uuid.UUID,
+        name: str,
+        current_user: User,
+    ) -> Team:
+        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        self._ensure_teams_enabled(hackathon)
+        team = await self._get_team_for_update(team_public_id, hackathon.id)
+        if team.name == name:
+            return team
+        if await self.repository.name_taken(hackathon.id, name):
+            raise TeamNameAlreadyExistsError()
+        team.name = name
+        try:
+            await self._commit()
+        except SQLAlchemyError:
+            await self._rollback()
+            raise
+        return team
+
+    async def manager_delete_team(
+        self,
+        hackathon_public_id: uuid.UUID,
+        team_public_id: uuid.UUID,
+        current_user: User,
+    ) -> None:
+        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        team = await self._get_team_for_update(team_public_id, hackathon.id)
+        if await self.repository.count_registrations(team.id) > 0:
+            raise TeamDeletionBlockedError()
+        if await self.repository.has_history(team.id):
+            raise TeamDeletionBlockedError()
+        try:
+            await self.repository.delete(team)
+            await self._commit()
+        except SQLAlchemyError:
+            await self._rollback()
+            raise
+
+    async def manager_move_member(
+        self,
+        hackathon_public_id: uuid.UUID,
+        team_public_id: uuid.UUID,
+        registration_public_id: uuid.UUID,
+        current_user: User,
+    ) -> Team:
+        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        self._ensure_teams_enabled(hackathon)
+        if datetime.now(UTC) >= hackathon.end_date:
+            raise TeamChangeLockedError()
+        target = await self._get_team_for_update(team_public_id, hackathon.id)
+        registration = await self.registration_repository.get_active_by_public_id(
+            registration_public_id
+        )
+        if registration is None or registration.hackathon_id != hackathon.id:
+            raise RegistrationNotFoundError()
+        if registration.status is not RegistrationStatus.ACCEPTED:
+            raise TeamMemberMismatchError()
+        old_team_id = registration.team_id
+        locked_ids = (
+            [old_team_id, target.id] if old_team_id is not None else [target.id]
+        )
+        locked_ids = sorted(set(locked_ids))
+        await self.repository.lock_teams(locked_ids)
+        if (
+            target.id != old_team_id
+            and await self.repository.count_active_members(target.id) >= hackathon.max_team_size
+        ):
+            raise TeamFullError()
+        if old_team_id is not None and old_team_id != target.id:
+            await self.delete_empty_team_without_history(old_team_id)
+        registration.team_id = target.id
+        if self.notification_service is not None:
+            await self.notification_service.notify_team_changed(
+                user_id=registration.user_id,
+                hackathon_name=hackathon.name,
+                hackathon_public_id=hackathon.public_id,
+                team_name=target.name,
+            )
+        try:
+            await self._commit()
+        except SQLAlchemyError:
+            await self._rollback()
+            raise
+        return target
+
+    async def manager_detach_member(
+        self,
+        hackathon_public_id: uuid.UUID,
+        team_public_id: uuid.UUID,
+        registration_public_id: uuid.UUID,
+        current_user: User,
+    ) -> None:
+        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        team = await self._get_team_for_update(team_public_id, hackathon.id)
+        registration = await self.registration_repository.get_active_by_public_id(
+            registration_public_id
+        )
+        if registration is None or registration.hackathon_id != hackathon.id:
+            raise RegistrationNotFoundError()
+        if registration.team_id != team.id:
+            raise TeamMemberMismatchError()
+        registration.team_id = None
+        try:
+            await self._commit()
+        except SQLAlchemyError:
+            await self._rollback()
+            raise
+
+    async def _get_managed_hackathon(
+        self,
+        hackathon_public_id: uuid.UUID,
+        current_user: User,
+    ) -> Hackathon:
+        hackathon = await self.hackathon_repository.get_active_by_public_id(hackathon_public_id)
+        if hackathon is None:
+            raise HackathonNotFoundError()
+        if not can_manage_hackathon(hackathon, current_user):
+            raise TeamPermissionDeniedError()
+        return hackathon
+
+    async def _get_team_for_update(
+        self,
+        team_public_id: uuid.UUID,
+        hackathon_id: int,
+    ) -> Team:
+        team = await self.repository.get_team_by_public_id_for_update(
+            team_public_id,
+            hackathon_id,
+        )
+        if team is None:
+            raise TeamNotFoundError()
+        return team
 
     @staticmethod
     def _ensure_teams_enabled(hackathon: Hackathon) -> None:

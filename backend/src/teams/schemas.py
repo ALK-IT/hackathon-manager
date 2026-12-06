@@ -73,3 +73,20 @@ class TeamListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+class TeamMemberMoveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    registration_public_id: uuid.UUID
+
+
+class ManagerTeamNameRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=200)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def validate_name(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip()
+        return value
