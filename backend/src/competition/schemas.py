@@ -12,6 +12,7 @@ from pydantic import (
     model_validator,
 )
 
+from src.common.localization import resolve_localized
 from src.competition.models import CompetitionEntry
 
 
@@ -43,6 +44,8 @@ class CompetitionCategoryCreate(BaseModel):
 
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=5_000)
+    name_en: str | None = Field(default=None, max_length=200)
+    description_en: str | None = Field(default=None, max_length=5_000)
     criteria: list[CompetitionCriterion] = Field(default_factory=list, max_length=20)
     visible_from: datetime | None = None
     submission_deadline: datetime
@@ -61,6 +64,8 @@ class CompetitionCategoryUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5_000)
+    name_en: str | None = Field(default=None, max_length=200)
+    description_en: str | None = Field(default=None, max_length=5_000)
     criteria: list[CompetitionCriterion] | None = Field(default=None, max_length=20)
     visible_from: datetime | None = None
     submission_deadline: datetime | None = None
@@ -88,9 +93,38 @@ class CompetitionCategoryUpdate(BaseModel):
 class CompetitionCategoryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    @classmethod
+    def from_category(
+        cls, category, lang: str = "pl"
+    ) -> "CompetitionCategoryResponse":
+        data = {
+            c: getattr(category, c)
+            for c in (
+                "public_id",
+                "criteria",
+                "visible_from",
+                "submission_deadline",
+                "results_visible",
+                "voting_enabled",
+                "voting_deadline",
+                "created_at",
+                "updated_at",
+            )
+        }
+        data["name"] = resolve_localized(category.name_i18n, category.name, lang)
+        data["description"] = resolve_localized(
+            category.description_i18n, category.description, lang
+        )
+        data["name_en"] = category.name_i18n.get("en")
+        data["description_en"] = category.description_i18n.get("en")
+        return cls(**data)
+
+
     public_id: uuid.UUID
     name: str
     description: str
+    name_en: str | None = None
+    description_en: str | None = None
     criteria: list[CompetitionCriterion]
     visible_from: datetime
     submission_deadline: datetime

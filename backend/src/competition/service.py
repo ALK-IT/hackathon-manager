@@ -95,6 +95,11 @@ class CompetitionService:
             hackathon_id=hackathon.id,
             name=data.name,
             description=data.description,
+            name_i18n={"pl": data.name, "en": data.name_en or data.name},
+            description_i18n={
+                "pl": data.description,
+                "en": data.description_en or data.description,
+            },
             criteria=[criterion.model_dump() for criterion in data.criteria],
             visible_from=visible_from,
             submission_deadline=data.submission_deadline,
@@ -158,6 +163,8 @@ class CompetitionService:
             is not None
         ):
             raise CompetitionCategoryNameTakenError()
+        updates.pop("name_en", None)
+        updates.pop("description_en", None)
         for field, value in updates.items():
             if field == "criteria":
                 category.criteria = (
@@ -167,6 +174,20 @@ class CompetitionService:
                 )
             else:
                 setattr(category, field, value)
+        if "name_en" in data.model_fields_set:
+            category.name_i18n = {"pl": category.name, "en": data.name_en or category.name}
+        elif "name" in data.model_fields_set:
+            category.name_i18n = {**category.name_i18n, "pl": category.name}
+        if "description_en" in data.model_fields_set:
+            category.description_i18n = {
+                "pl": category.description,
+                "en": data.description_en or category.description,
+            }
+        elif "description" in data.model_fields_set:
+            category.description_i18n = {
+                **category.description_i18n,
+                "pl": category.description,
+            }
         try:
             await self.repository.commit()
             await self.repository.refresh_updated_at(category)

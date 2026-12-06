@@ -3,7 +3,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
 
+from fastapi import Header
+
 from src.auth.dependencies import get_current_user
+from src.common.localization import normalize_language
 from src.auth.models import User
 from src.schedule.dependencies import get_schedule_service
 from src.schedule.schemas import (
@@ -26,8 +29,14 @@ async def list_schedule_items(
     hackathon_public_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[ScheduleService, Depends(get_schedule_service)],
+    accept_language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ) -> list[ScheduleItemResponse]:
-    return await service.list_items(hackathon_public_id, current_user)
+    items = await service.list_items(hackathon_public_id, current_user)
+    lang = normalize_language(accept_language or current_user.language)
+    return [
+        ScheduleItemResponse.from_item(item, getattr(item, "signups_count", 0), lang)
+        for item in items
+    ]
 
 
 @router.post("", response_model=ScheduleItemResponse, status_code=status.HTTP_201_CREATED)
@@ -37,7 +46,8 @@ async def create_schedule_item(
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[ScheduleService, Depends(get_schedule_service)],
 ) -> ScheduleItemResponse:
-    return await service.create_item(hackathon_public_id, data, current_user)
+    item = await service.create_item(hackathon_public_id, data, current_user)
+    return ScheduleItemResponse.from_item(item, 0, current_user.language)
 
 
 @router.patch("/{item_public_id}", response_model=ScheduleItemResponse)
@@ -48,12 +58,13 @@ async def update_schedule_item(
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[ScheduleService, Depends(get_schedule_service)],
 ) -> ScheduleItemResponse:
-    return await service.update_item(
+    item = await service.update_item(
         hackathon_public_id,
         item_public_id,
         data,
         current_user,
     )
+    return ScheduleItemResponse.from_item(item, 0, current_user.language)
 
 
 @router.delete("/{item_public_id}", status_code=status.HTTP_204_NO_CONTENT)

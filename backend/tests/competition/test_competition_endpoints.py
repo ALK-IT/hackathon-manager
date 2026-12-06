@@ -136,7 +136,10 @@ async def test_manager_crud_on_categories(
 
     updated = await api_client.patch(
         f"/api/hackathons/{hackathon.public_id}/competition-categories/{category['public_id']}",
-        json={"description": "Updated description."},
+        json={
+            "description": "Updated description.",
+            "description_en": "Updated description.",
+        },
     )
     assert updated.status_code == 200
     assert updated.json()["description"] == "Updated description."

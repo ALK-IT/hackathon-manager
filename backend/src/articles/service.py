@@ -88,6 +88,8 @@ class ArticleService:
             author=current_user,
             title=data.title,
             content=data.content,
+            title_i18n={"pl": data.title, "en": data.title_en or data.title},
+            content_i18n={"pl": data.content, "en": data.content_en or data.content},
             is_published=data.is_published,
             published_at=published_at,
         )
@@ -119,8 +121,27 @@ class ArticleService:
             raise ArticleNotFoundError()
 
         newly_published = data.is_published is True and not article.is_published
-        for field, value in data.model_dump(exclude_unset=True).items():
+        updates = data.model_dump(exclude_unset=True)
+        updates.pop("title_en", None)
+        updates.pop("content_en", None)
+        for field, value in updates.items():
             setattr(article, field, value)
+        title_en = updates.get("title")
+        content_en = updates.get("content")
+        if "title_en" in data.model_fields_set:
+            article.title_i18n = {
+                "pl": article.title,
+                "en": data.title_en or article.title,
+            }
+        elif title_en is not None:
+            article.title_i18n = {**article.title_i18n, "pl": article.title}
+        if "content_en" in data.model_fields_set:
+            article.content_i18n = {
+                "pl": article.content,
+                "en": data.content_en or article.content,
+            }
+        elif content_en is not None:
+            article.content_i18n = {**article.content_i18n, "pl": article.content}
         if newly_published:
             article.published_at = datetime.now(UTC)
         try:

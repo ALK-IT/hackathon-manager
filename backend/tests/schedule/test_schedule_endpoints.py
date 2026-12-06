@@ -114,7 +114,11 @@ async def test_manager_creates_updates_and_deletes_schedule_items(
 
     updated = await api_client.patch(
         f"/api/hackathons/{hackathon.public_id}/schedule/{item['public_id']}",
-        json={"title": "Otwarcie oficjalne", "kind": "checkpoint"},
+        json={
+            "title": "Otwarcie oficjalne",
+            "title_en": "Otwarcie oficjalne",
+            "kind": "checkpoint",
+        },
     )
     assert updated.status_code == 200
     assert updated.json()["title"] == "Otwarcie oficjalne"

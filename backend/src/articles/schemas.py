@@ -4,6 +4,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.articles.models import Article
+from src.common.localization import resolve_localized
 
 
 def _normalize_text(value: object) -> object:
@@ -17,6 +18,8 @@ class ArticleCreate(BaseModel):
 
     title: str = Field(min_length=1, max_length=200)
     content: str = Field(min_length=1, max_length=20_000)
+    title_en: str | None = Field(default=None, max_length=200)
+    content_en: str | None = Field(default=None, max_length=20_000)
     is_published: bool = False
 
     _normalize_title = field_validator("title", mode="before")(_normalize_text)
@@ -28,6 +31,8 @@ class ArticleUpdate(BaseModel):
 
     title: str | None = Field(default=None, min_length=1, max_length=200)
     content: str | None = Field(default=None, min_length=1, max_length=20_000)
+    title_en: str | None = Field(default=None, max_length=200)
+    content_en: str | None = Field(default=None, max_length=20_000)
     is_published: bool | None = None
 
     _normalize_title = field_validator("title", mode="before")(_normalize_text)
@@ -48,6 +53,8 @@ class ArticleResponse(BaseModel):
     public_id: uuid.UUID
     title: str
     content: str
+    title_en: str | None = None
+    content_en: str | None = None
     is_published: bool
     published_at: datetime | None
     created_at: datetime
@@ -65,11 +72,15 @@ class ArticleWithAuthorResponse(ArticleResponse):
     author: ArticleAuthorResponse | None
 
     @classmethod
-    def from_article(cls, article: Article) -> "ArticleWithAuthorResponse":
+    def from_article(
+        cls, article: Article, lang: str = "pl"
+    ) -> "ArticleWithAuthorResponse":
         return cls(
             public_id=article.public_id,
-            title=article.title,
-            content=article.content,
+            title=resolve_localized(article.title_i18n, article.title, lang),
+            content=resolve_localized(article.content_i18n, article.content, lang),
+            title_en=article.title_i18n.get("en"),
+            content_en=article.content_i18n.get("en"),
             is_published=article.is_published,
             published_at=article.published_at,
             created_at=article.created_at,

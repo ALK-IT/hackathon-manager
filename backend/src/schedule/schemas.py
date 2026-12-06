@@ -3,6 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from src.common.localization import resolve_localized
 from src.schedule.models import SCHEDULE_KINDS
 
 
@@ -23,6 +24,8 @@ class ScheduleItemCreate(BaseModel):
 
     title: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=5_000)
+    title_en: str | None = Field(default=None, max_length=200)
+    description_en: str | None = Field(default=None, max_length=5_000)
     starts_at: datetime
     ends_at: datetime
     location: str | None = Field(default=None, max_length=200)
@@ -57,6 +60,8 @@ class ScheduleItemUpdate(BaseModel):
 
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5_000)
+    title_en: str | None = Field(default=None, max_length=200)
+    description_en: str | None = Field(default=None, max_length=5_000)
     starts_at: datetime | None = None
     ends_at: datetime | None = None
     location: str | None = Field(default=None, max_length=200)
@@ -100,6 +105,8 @@ class ScheduleItemResponse(BaseModel):
     public_id: uuid.UUID
     title: str
     description: str
+    title_en: str | None = None
+    description_en: str | None = None
     starts_at: datetime
     ends_at: datetime
     location: str | None
@@ -109,6 +116,25 @@ class ScheduleItemResponse(BaseModel):
     signups_count: int = 0
     created_at: datetime
     updated_at: datetime
+
+    @classmethod
+    def from_item(cls, item, signups_count: int = 0, lang: str = "pl") -> "ScheduleItemResponse":
+        return cls(
+            public_id=item.public_id,
+            title=resolve_localized(item.title_i18n, item.title, lang),
+            description=resolve_localized(item.description_i18n, item.description, lang),
+            title_en=item.title_i18n.get("en"),
+            description_en=item.description_i18n.get("en"),
+            starts_at=item.starts_at,
+            ends_at=item.ends_at,
+            location=item.location,
+            kind=item.kind,
+            capacity=item.capacity,
+            registration_opens=item.registration_opens,
+            signups_count=signups_count,
+            created_at=item.created_at,
+            updated_at=item.updated_at,
+        )
 
 
 class ScheduleSignupUserResponse(BaseModel):

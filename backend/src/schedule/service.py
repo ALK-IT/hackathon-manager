@@ -60,6 +60,11 @@ class ScheduleService:
             hackathon_id=hackathon.id,
             title=data.title,
             description=data.description,
+            title_i18n={"pl": data.title, "en": data.title_en or data.title},
+            description_i18n={
+                "pl": data.description,
+                "en": data.description_en or data.description,
+            },
             starts_at=data.starts_at,
             ends_at=data.ends_at,
             location=data.location,
@@ -93,11 +98,24 @@ class ScheduleService:
         hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
         item = await self._get_item(item_public_id, hackathon_public_id)
         updates = data.model_dump(exclude_unset=True)
+        updates.pop("title_en", None)
+        updates.pop("description_en", None)
         starts_at = updates.get("starts_at", item.starts_at)
         ends_at = updates.get("ends_at", item.ends_at)
         self._validate_window(starts_at, ends_at, hackathon)
         for field, value in updates.items():
             setattr(item, field, value)
+        if "title_en" in data.model_fields_set:
+            item.title_i18n = {"pl": item.title, "en": data.title_en or item.title}
+        elif "title" in data.model_fields_set:
+            item.title_i18n = {**item.title_i18n, "pl": item.title}
+        if "description_en" in data.model_fields_set:
+            item.description_i18n = {
+                "pl": item.description,
+                "en": data.description_en or item.description,
+            }
+        elif "description" in data.model_fields_set:
+            item.description_i18n = {**item.description_i18n, "pl": item.description}
         try:
             await self.repository.commit()
             await self.repository.refresh_updated_at(item)
