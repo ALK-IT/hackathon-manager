@@ -6,7 +6,7 @@ from sqlalchemy.orm import selectinload
 
 from src.auth.models import User
 from src.registration.models import Registration, RegistrationStatus
-from src.teams.models import Team
+from src.teams.models import Team, TeamApplication
 
 
 class TeamRepository:
@@ -169,3 +169,91 @@ class TeamRepository:
     async def delete(self, team: Team) -> None:
         await self.session.delete(team)
         await self.session.flush()
+
+    async def list_recruiting_with_counts(
+        self, hackathon_id: int
+    ) -> list[tuple[Team, int]]:
+        counts = (
+            select(
+                Registration.team_id,
+                func.count(Registration.id).label("members"),
+            )
+            .where(
+                Registration.team_id.is_not(None),
+                Registration.status.in_(
+                    [RegistrationStatus.PENDING, RegistrationStatus.ACCEPTED]
+                ),
+            )
+            .group_by(Registration.team_id)
+            .subquery()
+        )
+        result = await self.session.execute(
+            select(Team, func.coalesce(counts.c.members, 0))
+            .outerjoin(counts, counts.c.team_id == Team.id)
+            .where(
+                Team.hackathon_id == hackathon_id,
+                Team.recruiting.is_(True),
+            )
+            .options(selectinload(Team.hackathon))
+            .order_by(Team.name)
+        )
+        return [(team, int(members)) for team, members in result.all()]
+
+    async def get_team_in_hackathon_by_public_id(
+        self, team_public_id: uuid.UUID, hackathon_id: int
+    ) -> Team | None:
+        return await self.session.scalar(
+            select(Team).where(
+                Team.public_id == team_public_id,
+                Team.hackathon_id == hackathon_id,
+            )
+        )
+
+    async def get_application(
+        self, team_id: int, user_id: int
+    ) -> TeamApplication | None:
+        return await self.session.scalar(
+            select(TeamApplication).where(
+                TeamApplication.team_id == team_id,
+                TeamApplication.user_id == user_id,
+            )
+        )
+
+    async def get_application_by_public_id(
+        self, application_public_id: uuid.UUID
+    ) -> TeamApplication | None:
+        return await self.session.scalar(
+            select(TeamApplication)
+            .where(TeamApplication.public_id == application_public_id)
+            .options(selectinload(TeamApplication.user))
+        )
+
+    async def list_applications_with_users(
+        self, team_id: int
+    ) -> list[TeamApplication]:
+        result = await self.session.scalars(
+            select(TeamApplication)
+            .where(TeamApplication.team_id == team_id)
+            .options(selectinload(TeamApplication.user))
+            .order_by(TeamApplication.created_at, TeamApplication.id)
+        )
+        return list(result.all())
+
+    async def add_application(self, application: TeamApplication) -> TeamApplication:
+        self.session.add(application)
+        await self.session.flush()
+        return application
+
+    async def delete_application(self, application: TeamApplication) -> None:
+        await self.session.delete(application)
+        await self.session.flush()
+
+    async def get_registration_by_user_and_hackathon(
+        self, user_id: int, hackathon_id: int
+    ) -> Registration | None:
+        return await self.session.scalar(
+            select(Registration).where(
+                Registration.user_id == user_id,
+                Registration.hackathon_id == hackathon_id,
+            )
+        )

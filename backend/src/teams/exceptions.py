@@ -59,3 +59,33 @@ class TeamMemberMismatchError(TeamError):
     status_code = 409
     error_code = ErrorCode.TEAM_MEMBER_MISMATCH
     detail = "The registration does not belong to this team."
+
+
+class TeamApplicationError(TeamError):
+    status_code = 400
+    error_code = ErrorCode.TEAM_APPLICATION_ERROR
+    detail = "Team application operation failed."
+
+
+class TeamApplicationNotFoundError(TeamApplicationError):
+    status_code = 404
+    error_code = ErrorCode.TEAM_APPLICATION_NOT_FOUND
+    detail = "Team application does not exist."
+
+
+class TeamApplicationExistsError(TeamApplicationError):
+    status_code = 409
+    error_code = ErrorCode.TEAM_APPLICATION_EXISTS
+    detail = "You already applied to this team."
+
+
+class TeamNotRecruitingError(TeamApplicationError):
+    status_code = 409
+    error_code = ErrorCode.TEAM_NOT_RECRUITING
+    detail = "This team is not recruiting."
+
+
+class TeamApplicationClosedError(TeamApplicationError):
+    status_code = 409
+    error_code = ErrorCode.TEAM_APPLICATION_CLOSED
+    detail = "This application is no longer pending."

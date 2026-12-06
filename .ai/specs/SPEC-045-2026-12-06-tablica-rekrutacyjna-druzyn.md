@@ -33,3 +33,4 @@ Uczestnicy bez drużyny widzą tylko własny join code. Dołączanie do obcej dr
 ## Changelog
 
 - 2026-12-06 — utworzono spec
+- 2026-12-06 — implementacja: podania rozpatruje manager hackathonu (model danych nie ma koncepcji kapitana drużyny); zakładka/join code pozostają bez zmian

@@ -1,10 +1,14 @@
 import uuid
 from datetime import datetime
+from enum import Enum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
+    Boolean,
     DateTime,
+    Enum as SqlEnum,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
@@ -49,6 +53,12 @@ class Team(Base):
     )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     join_code: Mapped[str] = mapped_column(String(8), nullable=False, unique=True)
+    recruiting: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -70,3 +80,67 @@ class Team(Base):
         back_populates="team",
         passive_deletes=True,
     )
+    applications: Mapped[list["TeamApplication"]] = relationship(
+        back_populates="team",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+APPLICATION_STATUSES = ("pending", "accepted", "declined")
+
+
+class TeamApplicationStatus(str, Enum):
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+
+
+class TeamApplication(Base):
+    __tablename__ = "team_applications"
+    __table_args__ = (
+        UniqueConstraint(
+            "team_id",
+            "user_id",
+            name="uq_team_application_team_user",
+        ),
+        Index("ix_team_applications_public_id", "public_id", unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        default=uuid.uuid4,
+        unique=True,
+        nullable=False,
+    )
+    team_id: Mapped[int] = mapped_column(
+        ForeignKey("teams.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    status: Mapped[TeamApplicationStatus] = mapped_column(
+        SqlEnum(TeamApplicationStatus, name="team_application_status"),
+        default=TeamApplicationStatus.PENDING,
+        nullable=False,
+    )
+    message: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    team: Mapped["Team"] = relationship(back_populates="applications")
+    user: Mapped["User"] = relationship()

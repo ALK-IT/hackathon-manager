@@ -11,6 +11,12 @@ from src.registration.service import RegistrationService
 from src.teams.dependencies import get_teams_service
 from src.teams.schemas import (
     ManagerTeamNameRequest,
+    ManagerTeamRecruitingRequest,
+    TeamApplicationCreate,
+    TeamApplicationDecision,
+    TeamApplicationListResponse,
+    TeamApplicationResponse,
+    TeamBoardResponse,
     TeamDetailResponse,
     TeamListResponse,
     TeamMemberMoveRequest,
@@ -162,3 +168,151 @@ async def manager_detach_member(
         current_user,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/hackathons/{hackathon_public_id}/teams/board",
+    response_model=TeamBoardResponse,
+)
+async def get_team_board(
+    hackathon_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TeamService, Depends(get_teams_service)],
+) -> TeamBoardResponse:
+    entries = await service.list_board(hackathon_public_id, current_user)
+    return TeamBoardResponse(
+        items=[
+            {
+                "public_id": team.public_id,
+                "name": team.name,
+                "members": members,
+                "max_team_size": team.hackathon.max_team_size,
+                "free_seats": max(0, team.hackathon.max_team_size - members),
+            }
+            for team, members in entries
+        ]
+    )
+
+
+@router.patch(
+    "/hackathons/{hackathon_public_id}/teams/{team_public_id}/recruiting",
+    response_model=TeamResponse,
+)
+async def manager_set_recruiting(
+    hackathon_public_id: uuid.UUID,
+    team_public_id: uuid.UUID,
+    data: ManagerTeamRecruitingRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TeamService, Depends(get_teams_service)],
+) -> TeamResponse:
+    team = await service.manager_set_recruiting(
+        hackathon_public_id,
+        team_public_id,
+        data.recruiting,
+        current_user,
+    )
+    return TeamResponse.model_validate(team)
+
+
+@router.post(
+    "/hackathons/{hackathon_public_id}/teams/{team_public_id}/applications",
+    response_model=TeamApplicationResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def apply_to_team(
+    hackathon_public_id: uuid.UUID,
+    team_public_id: uuid.UUID,
+    data: TeamApplicationCreate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TeamService, Depends(get_teams_service)],
+) -> TeamApplicationResponse:
+    application = await service.apply_to_team(
+        hackathon_public_id,
+        team_public_id,
+        data.message,
+        current_user,
+    )
+    return TeamApplicationResponse(
+        public_id=application.public_id,
+        user_public_id=current_user.public_id,
+        name=current_user.name,
+        email=current_user.email,
+        status=application.status.value,
+        message=application.message,
+        created_at=application.created_at,
+    )
+
+
+@router.get(
+    "/hackathons/{hackathon_public_id}/teams/{team_public_id}/applications",
+    response_model=TeamApplicationListResponse,
+)
+async def list_team_applications(
+    hackathon_public_id: uuid.UUID,
+    team_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TeamService, Depends(get_teams_service)],
+) -> TeamApplicationListResponse:
+    applications = await service.list_applications(
+        hackathon_public_id,
+        team_public_id,
+        current_user,
+    )
+    return TeamApplicationListResponse(
+        items=[
+            TeamApplicationResponse(
+                public_id=application.public_id,
+                user_public_id=application.user.public_id,
+                name=application.user.name,
+                email=application.user.email,
+                status=application.status.value,
+                message=application.message,
+                created_at=application.created_at,
+            )
+            for application in applications
+        ]
+    )
+
+
+@router.delete(
+    "/hackathons/{hackathon_public_id}/teams/{team_public_id}/applications/mine",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def withdraw_team_application(
+    hackathon_public_id: uuid.UUID,
+    team_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TeamService, Depends(get_teams_service)],
+) -> Response:
+    await service.withdraw_application(hackathon_public_id, team_public_id, current_user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.patch(
+    "/hackathons/{hackathon_public_id}/teams/{team_public_id}/applications/{application_public_id}",
+    response_model=TeamApplicationResponse,
+)
+async def decide_team_application(
+    hackathon_public_id: uuid.UUID,
+    team_public_id: uuid.UUID,
+    application_public_id: uuid.UUID,
+    data: TeamApplicationDecision,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TeamService, Depends(get_teams_service)],
+) -> TeamApplicationResponse:
+    application = await service.decide_application(
+        hackathon_public_id,
+        team_public_id,
+        application_public_id,
+        data.action == "accept",
+        current_user,
+    )
+    return TeamApplicationResponse(
+        public_id=application.public_id,
+        user_public_id=application.user.public_id,
+        name=application.user.name,
+        email=application.user.email,
+        status=application.status.value,
+        message=application.message,
+        created_at=application.created_at,
+    )

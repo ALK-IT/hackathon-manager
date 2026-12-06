@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -47,6 +48,7 @@ class TeamResponse(BaseModel):
     public_id: uuid.UUID
     name: str
     join_code: str
+    recruiting: bool = False
 
 
 class TeamDetailResponse(BaseModel):
@@ -92,3 +94,47 @@ class ManagerTeamNameRequest(BaseModel):
         if isinstance(value, str):
             return value.strip()
         return value
+
+
+class TeamBoardEntry(BaseModel):
+    public_id: uuid.UUID
+    name: str
+    members: int
+    max_team_size: int
+    free_seats: int
+
+
+class TeamBoardResponse(BaseModel):
+    items: list[TeamBoardEntry]
+
+
+class TeamApplicationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: str | None = Field(default=None, max_length=500)
+
+
+class TeamApplicationResponse(BaseModel):
+    public_id: uuid.UUID
+    user_public_id: uuid.UUID
+    name: str
+    email: str
+    status: str
+    message: str | None
+    created_at: datetime
+
+
+class TeamApplicationListResponse(BaseModel):
+    items: list[TeamApplicationResponse]
+
+
+class TeamApplicationDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["accept", "decline"]
+
+
+class ManagerTeamRecruitingRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    recruiting: bool
