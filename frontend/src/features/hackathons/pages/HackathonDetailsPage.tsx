@@ -4,6 +4,8 @@ import { Alert, Button, Card, Countdown, Spinner } from '../../../components/ui'
 import { AttendanceQrGenerator } from '../../attendance'
 import { ArticleManagerPanel } from '../../articles'
 import { CompetitionManagerPanel } from '../../competition'
+import { TeamManagerPanel } from '../../teams-manager'
+import { ScheduleManagerPanel, ScheduleView } from '../../schedule'
 import { useAuth } from '../../auth'
 import { useTranslation } from '../../../i18n/useTranslation'
 import { addCoOrganizer, getHackathon } from '../api/hackathonsApi'
@@ -30,7 +32,7 @@ export function HackathonDetailsPage() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [activeTab, setActiveTab] = useState<'details' | 'co-organizers' | 'tasks' | 'attendance' | 'articles' | 'competitions'>('details')
+  const [activeTab, setActiveTab] = useState<'details' | 'co-organizers' | 'tasks' | 'attendance' | 'articles' | 'competitions' | 'teams' | 'schedule'>('details')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -139,6 +141,16 @@ export function HackathonDetailsPage() {
               aria-controls="hackathon-competitions-panel" onClick={() => setActiveTab('competitions')}>
               {t.competitionTab}
             </Button>}
+            {canManageTasks && <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'teams'}
+              className={activeTab === 'teams' ? 'bg-primary/10 text-primary' : undefined}
+              aria-controls="hackathon-teams-panel" onClick={() => setActiveTab('teams')}>
+              {t.teamsTab}
+            </Button>}
+            <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'schedule'}
+              className={activeTab === 'schedule' ? 'bg-primary/10 text-primary' : undefined}
+              aria-controls="hackathon-schedule-panel" onClick={() => setActiveTab('schedule')}>
+              {t.scheduleTab}
+            </Button>
             {canManageAttendance && <Button type="button" variant="ghost"
               onClick={() => navigate(`/hackathons/${hackathon.public_id}/attendance`)}>
               {language === 'en' ? 'Participants' : 'Uczestnicy'}
@@ -238,6 +250,28 @@ export function HackathonDetailsPage() {
               <CompetitionManagerPanel
                 hackathonPublicId={hackathon.public_id}
               />
+            </Card>
+          )}
+
+          {activeTab === 'teams' && canManageTasks && (
+            <Card id="hackathon-teams-panel" role="tabpanel" className="p-6">
+              <TeamManagerPanel
+                hackathonPublicId={hackathon.public_id}
+              />
+            </Card>
+          )}
+
+          {activeTab === 'schedule' && (
+            <Card id="hackathon-schedule-panel" role="tabpanel" className="p-6">
+              {canManageTasks ? (
+                <ScheduleManagerPanel
+                  hackathonPublicId={hackathon.public_id}
+                />
+              ) : (
+                <ScheduleView
+                  hackathonPublicId={hackathon.public_id}
+                />
+              )}
             </Card>
           )}
 

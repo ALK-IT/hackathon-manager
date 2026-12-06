@@ -73,6 +73,8 @@ class TeamListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+
+
 class TeamMemberMoveRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

@@ -101,3 +101,44 @@ export function getSubmitEntryErrorMessage(error: unknown, language: Language = 
 
   return 'Nie udało się zapisać zgłoszenia. Spróbuj ponownie.'
 }
+
+export function getEvaluateEntryErrorMessage(error: unknown, language: Language = 'pl'): string {
+  if (language === 'en') {
+    if (error instanceof ApiError) {
+      if (error.status === 401) return 'Sign in again and retry.'
+      if (error.status === 403) return 'You do not have permission to evaluate entries.'
+      if (error.errorCode === 'SUBMISSION_NOT_CLOSED')
+        return 'Evaluation is possible after the submission deadline.'
+      if (error.status === 422 || error.errorCode === 'VALIDATION_ERROR')
+        return 'Check the points for each criterion, including the maximum limits.'
+    }
+    return 'Could not save the evaluation. Try again.'
+  }
+  if (error instanceof ApiError) {
+    if (error.status === 401) return 'Zaloguj się ponownie i spróbuj jeszcze raz.'
+    if (error.status === 403) return 'Nie masz uprawnień do oceniania zgłoszeń.'
+    if (error.errorCode === 'SUBMISSION_NOT_CLOSED')
+      return 'Oceny są możliwe po terminie zgłoszeń.'
+    if (error.status === 422 || error.errorCode === 'VALIDATION_ERROR')
+      return 'Sprawdź punkty dla każdego kryterium, w tym limity maksymalne.'
+    return 'Nie udało się zapisać oceny. Spróbuj ponownie.'
+  }
+
+  return 'Nie udało się zapisać oceny. Spróbuj ponownie.'
+}
+
+export function getLeaderboardErrorMessage(error: unknown, language: Language = 'pl'): string {
+  if (language === 'en') {
+    if (error instanceof ApiError && error.status === 401) return 'Sign in again and retry.'
+    if (error instanceof ApiError && error.status === 403)
+      return 'Results are not visible to participants yet.'
+    return 'Could not load the leaderboard. Try again.'
+  }
+  if (error instanceof ApiError) {
+    if (error.status === 401) return 'Zaloguj się ponownie i spróbuj jeszcze raz.'
+    if (error.status === 403) return 'Wyniki nie są jeszcze widoczne dla uczestników.'
+    return 'Nie udało się pobrać rankingu. Spróbuj ponownie.'
+  }
+
+  return 'Nie udało się pobrać rankingu. Spróbuj ponownie.'
+}

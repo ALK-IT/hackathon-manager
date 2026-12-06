@@ -4,12 +4,11 @@ from datetime import UTC, datetime
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from src.auth.email import EmailDeliveryError, EmailService
-
 from src.articles.exceptions import ArticleNotFoundError, ArticlePermissionDeniedError
 from src.articles.models import Article
 from src.articles.repository import ArticleRepository
 from src.articles.schemas import ArticleCreate, ArticleUpdate
+from src.auth.email import EmailDeliveryError, EmailService
 from src.auth.models import User
 from src.hackathons.access import can_manage_hackathon
 from src.hackathons.exceptions import HackathonNotFoundError

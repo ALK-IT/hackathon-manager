@@ -148,9 +148,7 @@ class CompetitionCriterionScore(BaseModel):
 class CompetitionEntryEvaluationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    criterion_scores: list[CompetitionCriterionScore] = Field(
-        default_factory=list, max_length=20
-    )
+    criterion_scores: list[CompetitionCriterionScore] = Field(default_factory=list, max_length=20)
     score: Decimal | None = Field(
         default=None,
         ge=0,

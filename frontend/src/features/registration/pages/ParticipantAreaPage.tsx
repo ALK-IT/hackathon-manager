@@ -6,6 +6,7 @@ import { useHasEnded } from '../../evaluations/utils'
 import { AttendanceQrScanner } from '../../attendance'
 import { ArticleList } from '../../articles'
 import { CompetitionParticipantPanel } from '../../competition'
+import { ScheduleView } from '../../schedule'
 import { isHackathonInProgress } from '../../hackathons/utils/hackathonTime'
 import { Alert, Button, Card, Spinner } from '../../../components/ui'
 import { HackathonResourcesPanel } from '../../resources/components/HackathonResourcesPanel'
@@ -26,7 +27,7 @@ export function ParticipantAreaPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loadedAt] = useState(() => Date.now())
-  const [activeTab, setActiveTab] = useState<'hackathon' | 'resources' | 'articles' | 'competitions'>('hackathon')
+  const [activeTab, setActiveTab] = useState<'hackathon' | 'resources' | 'articles' | 'competitions' | 'schedule'>('hackathon')
   const hasEnded = useHasEnded(participantArea?.end_date ?? '')
 
   useEffect(() => {
@@ -111,6 +112,16 @@ export function ParticipantAreaPage() {
               className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground${activeTab === 'competitions' ? ' bg-primary/10 text-primary' : ''}`}
             >
               {t.competitionTab}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'schedule'}
+              aria-controls="participant-schedule-panel"
+              onClick={() => setActiveTab('schedule')}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground${activeTab === 'schedule' ? ' bg-primary/10 text-primary' : ''}`}
+            >
+              {t.scheduleTab}
             </button>
           </div>
 
@@ -211,6 +222,14 @@ export function ParticipantAreaPage() {
           {activeTab === 'competitions' && (
             <div id="participant-competitions-panel" role="tabpanel">
               <CompetitionParticipantPanel
+                hackathonPublicId={participantArea.public_id}
+              />
+            </div>
+          )}
+
+          {activeTab === 'schedule' && (
+            <div id="participant-schedule-panel" role="tabpanel">
+              <ScheduleView
                 hackathonPublicId={participantArea.public_id}
               />
             </div>

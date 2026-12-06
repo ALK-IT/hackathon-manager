@@ -381,11 +381,7 @@ async def test_manager_evaluates_entry_after_deadline(
     force_authenticate(admin)
     closed = await api_client.patch(
         f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}",
-        json={
-            "submission_deadline": (
-                datetime.now(UTC) - timedelta(minutes=5)
-            ).isoformat()
-        },
+        json={"submission_deadline": (datetime.now(UTC) - timedelta(minutes=5)).isoformat()},
     )
     assert closed.status_code == 200
     evaluation = await api_client.patch(
@@ -448,11 +444,7 @@ async def test_evaluation_rejected_before_deadline_and_invalid_scores(
 
     closed = await api_client.patch(
         f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}",
-        json={
-            "submission_deadline": (
-                datetime.now(UTC) - timedelta(minutes=1)
-            ).isoformat()
-        },
+        json={"submission_deadline": (datetime.now(UTC) - timedelta(minutes=1)).isoformat()},
     )
     assert closed.status_code == 200
     expired_id = category_id
@@ -501,11 +493,7 @@ async def test_category_leaderboard_visibility(
     force_authenticate(admin)
     closed = await api_client.patch(
         f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}",
-        json={
-            "submission_deadline": (
-                datetime.now(UTC) - timedelta(minutes=5)
-            ).isoformat()
-        },
+        json={"submission_deadline": (datetime.now(UTC) - timedelta(minutes=5)).isoformat()},
     )
     assert closed.status_code == 200
     evaluated = await api_client.patch(

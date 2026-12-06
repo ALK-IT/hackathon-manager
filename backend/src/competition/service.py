@@ -6,7 +6,6 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from src.auth.email import EmailDeliveryError, EmailService
-
 from src.auth.models import User
 from src.competition.exceptions import (
     CompetitionCategoryNameTakenError,
@@ -30,15 +29,14 @@ from src.hackathon_tasks.exceptions import (
     TeamRequiredForSubmissionError,
 )
 from src.hackathons.access import can_manage_hackathon
-from src.notifications.email_channel import get_email_notifications_enabled
 from src.hackathons.exceptions import HackathonNotFoundError
 from src.hackathons.models import Hackathon
 from src.hackathons.repository import HackathonRepository
+from src.notifications.email_channel import get_email_notifications_enabled
 from src.registration.exceptions import RegistrationNotAcceptedError
 from src.registration.models import Registration, RegistrationStatus
 from src.registration.repository import RegistrationRepository
 from src.teams.repository import TeamRepository
-
 
 logger = logging.getLogger(__name__)
 
@@ -246,7 +244,7 @@ class CompetitionService:
         data: CompetitionEntryEvaluationUpdate,
         current_user: User,
     ) -> CompetitionEntry:
-        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        await self._get_managed_hackathon(hackathon_public_id, current_user)
         category = await self._get_category(category_public_id, hackathon_public_id)
         if datetime.now(UTC) < category.submission_deadline:
             raise SubmissionNotClosedError()

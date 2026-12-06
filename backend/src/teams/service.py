@@ -235,9 +235,7 @@ class TeamService:
         if registration.status is not RegistrationStatus.ACCEPTED:
             raise TeamMemberMismatchError()
         old_team_id = registration.team_id
-        locked_ids = (
-            [old_team_id, target.id] if old_team_id is not None else [target.id]
-        )
+        locked_ids = [old_team_id, target.id] if old_team_id is not None else [target.id]
         locked_ids = sorted(set(locked_ids))
         await self.repository.lock_teams(locked_ids)
         if (

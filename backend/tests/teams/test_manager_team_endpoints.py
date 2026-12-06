@@ -114,9 +114,7 @@ async def test_manager_creates_renames_and_deletes_empty_team(
     assert renamed.status_code == 200
     assert renamed.json()["name"] == "Beta"
 
-    deleted = await api_client.delete(
-        f"/api/hackathons/{hackathon.public_id}/teams/{team_id}"
-    )
+    deleted = await api_client.delete(f"/api/hackathons/{hackathon.public_id}/teams/{team_id}")
     assert deleted.status_code == 204
 
 
@@ -143,12 +141,8 @@ async def test_manager_moves_member_between_teams_and_notifies(
     target_id = target.json()["public_id"]
 
     await session.refresh(hackathon)
-    participant_registration = await create_registration(
-        session, hackathon, participant
-    )
-    team = (
-        await session.scalars(select(Team).where(Team.public_id == source_id))
-    ).one()
+    participant_registration = await create_registration(session, hackathon, participant)
+    team = (await session.scalars(select(Team).where(Team.public_id == source_id))).one()
     participant_registration.team = team
     await session.commit()
 
@@ -172,9 +166,7 @@ async def test_manager_moves_member_between_teams_and_notifies(
     assert "Cel" in notifications[0].message
 
     await session.refresh(participant_registration)
-    target_team = (
-        await session.scalars(select(Team).where(Team.public_id == target_id))
-    ).one()
+    target_team = (await session.scalars(select(Team).where(Team.public_id == target_id))).one()
     assert participant_registration.team_id == target_team.id
 
 
@@ -234,9 +226,7 @@ async def test_manager_detaches_member(
         json={"name": "Ekipa"},
     )
     team_id = team_response.json()["public_id"]
-    team = (
-        await session.scalars(select(Team).where(Team.public_id == team_id))
-    ).one()
+    team = (await session.scalars(select(Team).where(Team.public_id == team_id))).one()
     registration = await create_registration(session, hackathon, participant)
     registration.team = team
     await session.commit()

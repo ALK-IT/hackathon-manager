@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime
 
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -59,9 +59,7 @@ class ScheduleService:
         )
         try:
             await self.repository.add(item)
-            user_ids = await self.repository.list_accepted_participant_user_ids(
-                hackathon.id
-            )
+            user_ids = await self.repository.list_accepted_participant_user_ids(hackathon.id)
             if user_ids:
                 await self.notification_service.notify_schedule_item_added(
                     user_ids=user_ids,

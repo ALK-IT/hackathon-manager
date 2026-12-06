@@ -123,9 +123,7 @@ class TeamRepository:
             )
             .options(
                 selectinload(
-                    Team.registrations.and_(
-                        Registration.status == RegistrationStatus.ACCEPTED
-                    )
+                    Team.registrations.and_(Registration.status == RegistrationStatus.ACCEPTED)
                 ).selectinload(Registration.user)
             )
             .with_for_update()
@@ -141,9 +139,7 @@ class TeamRepository:
             .where(Team.public_id == team_public_id)
             .options(
                 selectinload(
-                    Team.registrations.and_(
-                        Registration.status == RegistrationStatus.ACCEPTED
-                    )
+                    Team.registrations.and_(Registration.status == RegistrationStatus.ACCEPTED)
                 ).selectinload(Registration.user)
             )
         )

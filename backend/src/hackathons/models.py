@@ -22,12 +22,12 @@ from src.models import Base
 if TYPE_CHECKING:
     from src.articles.models import Article
     from src.attendance.models import CheckInSession
-    from src.schedule.models import ScheduleItem
     from src.auth.models import User
     from src.competition.models import CompetitionCategory
     from src.hackathon_tasks.models import HackathonTask
     from src.registration.models import Registration, RegistrationQuestion
     from src.resources.models import Resource
+    from src.schedule.models import ScheduleItem
     from src.teams.models import Team
 
 
