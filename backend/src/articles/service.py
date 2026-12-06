@@ -82,7 +82,8 @@ class ArticleService:
         current_user: User,
     ) -> Article:
         hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
-        published_at = datetime.now(UTC) if data.is_published else None
+        is_published = data.is_published or data.is_announcement
+        published_at = datetime.now(UTC) if is_published else None
         article = Article(
             hackathon_id=hackathon.id,
             author=current_user,
@@ -90,7 +91,8 @@ class ArticleService:
             content=data.content,
             title_i18n={"pl": data.title, "en": data.title_en or data.title},
             content_i18n={"pl": data.content, "en": data.content_en or data.content},
-            is_published=data.is_published,
+            is_published=is_published,
+            is_announcement=data.is_announcement,
             published_at=published_at,
         )
         try:
@@ -120,8 +122,8 @@ class ArticleService:
         if article is None:
             raise ArticleNotFoundError()
 
-        newly_published = data.is_published is True and not article.is_published
         updates = data.model_dump(exclude_unset=True)
+        newly_published = (data.is_published is True or data.is_announcement is True) and not article.is_published
         updates.pop("title_en", None)
         updates.pop("content_en", None)
         for field, value in updates.items():
