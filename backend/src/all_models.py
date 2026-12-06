@@ -1,6 +1,7 @@
 from src.articles.models import Article
 from src.attendance.models import CheckIn, CheckInSession
 from src.certificates.models import Certificate
+from src.surveys.models import Survey, SurveyResponse
 from src.auth.models import User
 from src.competition.models import (
     CompetitionCategory,
@@ -26,6 +27,8 @@ __all__ = [
     "CheckIn",
     "CheckInSession",
     "Certificate",
+    "Survey",
+    "SurveyResponse",
     "CompetitionCategory",
     "CompetitionEntry",
     "CompetitionVote",
