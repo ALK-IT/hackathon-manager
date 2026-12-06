@@ -1,9 +1,11 @@
 import uuid
 from datetime import datetime
+from enum import Enum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
+    Enum as SqlEnum,
     DateTime,
     ForeignKey,
     Index,
@@ -25,6 +27,13 @@ if TYPE_CHECKING:
 
 
 SCHEDULE_KINDS = ("talk", "workshop", "checkpoint", "meal", "other")
+
+SIGNUP_STATUSES = ("signed_up", "waitlisted")
+
+
+class SignupStatus(str, Enum):
+    SIGNED_UP = "signed_up"
+    WAITLISTED = "waitlisted"
 
 
 class ScheduleItem(Base):
@@ -121,6 +130,12 @@ class ScheduleSignup(Base):
         index=True,
         nullable=False,
     )
+    status: Mapped[SignupStatus] = mapped_column(
+        SqlEnum(SignupStatus, name="schedule_signup_status"),
+        default=SignupStatus.SIGNED_UP,
+        nullable=False,
+    )
+    position: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

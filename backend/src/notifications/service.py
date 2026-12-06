@@ -12,6 +12,7 @@ STATUS_CHANGED_KIND = "registration_status_changed"
 ARTICLE_PUBLISHED_KIND = "article_published"
 TEAM_CHANGED_KIND = "team_changed"
 SCHEDULE_ITEM_ADDED_KIND = "schedule_item_added"
+SIGNUP_PROMOTED_KIND = "signup_promoted"
 JUROR_INVITED_KIND = "juror_invited"
 
 
@@ -96,6 +97,31 @@ class NotificationService:
             message=(
                 f"Organizator przypisał Cię do drużyny „{team_name}” "
                 f"w hackathonie {hackathon_name}."
+            ),
+            target_url=f"/hackathons/{hackathon_public_id}",
+        )
+        self.repository.add(notification)
+        return notification
+
+    async def notify_signup_promoted(
+        self,
+        *,
+        user_id: int,
+        hackathon_name: str,
+        hackathon_public_id: uuid.UUID,
+        item_title: str,
+    ) -> Notification | None:
+        """Stage a waitlist promotion notification in the caller's transaction."""
+        allowed = await self._filter_allowed([user_id], SIGNUP_PROMOTED_KIND, "in_app")
+        if not allowed:
+            return None
+        notification = Notification(
+            user_id=user_id,
+            kind=SIGNUP_PROMOTED_KIND,
+            title=item_title[:255],
+            message=(
+                f"Zwolniło się miejsce na: {item_title} "
+                f"({hackathon_name}) - jesteś zapisany."
             ),
             target_url=f"/hackathons/{hackathon_public_id}",
         )

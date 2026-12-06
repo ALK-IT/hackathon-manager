@@ -12,6 +12,7 @@ from src.schedule.schemas import (
     ScheduleItemResponse,
     ScheduleItemUpdate,
     ScheduleSignupListResponse,
+    ScheduleSignupStatusResponse,
     ScheduleSignupUserResponse,
 )
 from src.schedule.service import ScheduleService
@@ -93,6 +94,7 @@ async def export_schedule_ics(
 
 @router.post(
     "/{item_public_id}/signup",
+    response_model=ScheduleSignupStatusResponse,
     status_code=status.HTTP_201_CREATED,
 )
 async def signup_for_schedule_item(
@@ -100,9 +102,12 @@ async def signup_for_schedule_item(
     item_public_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[ScheduleService, Depends(get_schedule_service)],
-) -> Response:
-    await service.signup(hackathon_public_id, item_public_id, current_user)
-    return Response(status_code=status.HTTP_201_CREATED)
+) -> ScheduleSignupStatusResponse:
+    signup = await service.signup(hackathon_public_id, item_public_id, current_user)
+    return ScheduleSignupStatusResponse(
+        status=signup.status.value,
+        position=signup.position,
+    )
 
 
 @router.delete(
@@ -140,6 +145,8 @@ async def list_schedule_signups(
                 public_id=signup.user.public_id,
                 name=signup.user.name,
                 email=signup.user.email,
+                status=signup.status.value,
+                position=signup.position,
             )
             for signup in signups
         ]

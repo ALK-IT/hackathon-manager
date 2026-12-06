@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.hackathons.models import Hackathon
 from src.registration.models import Registration, RegistrationStatus
-from src.schedule.models import ScheduleItem, ScheduleSignup
+from src.schedule.models import ScheduleItem, ScheduleSignup, SignupStatus
 
 
 class ScheduleRepository:
@@ -67,7 +67,10 @@ class ScheduleRepository:
         result = await self.session.execute(
             select(ScheduleSignup.item_id, func.count(ScheduleSignup.id))
             .join(ScheduleSignup.item)
-            .where(ScheduleItem.hackathon_id == hackathon_id)
+            .where(
+                ScheduleItem.hackathon_id == hackathon_id,
+                ScheduleSignup.status == SignupStatus.SIGNED_UP,
+            )
             .group_by(ScheduleSignup.item_id)
         )
         return {item_id: count for item_id, count in result.all()}
@@ -83,9 +86,35 @@ class ScheduleRepository:
 
     async def count_signups(self, item_id: int) -> int:
         result = await self.session.scalar(
-            select(func.count(ScheduleSignup.id)).where(ScheduleSignup.item_id == item_id)
+            select(func.count(ScheduleSignup.id)).where(
+                ScheduleSignup.item_id == item_id,
+                ScheduleSignup.status == SignupStatus.SIGNED_UP,
+            )
         )
         return int(result or 0)
+
+    async def next_waitlist_position(self, item_id: int) -> int:
+        result = await self.session.scalar(
+            select(func.max(ScheduleSignup.position)).where(
+                ScheduleSignup.item_id == item_id,
+                ScheduleSignup.status == SignupStatus.WAITLISTED,
+            )
+        )
+        return int(result or 0) + 1
+
+    async def first_waitlisted_for_update(
+        self, item_id: int
+    ) -> ScheduleSignup | None:
+        result = await self.session.scalars(
+            select(ScheduleSignup)
+            .where(
+                ScheduleSignup.item_id == item_id,
+                ScheduleSignup.status == SignupStatus.WAITLISTED,
+            )
+            .order_by(ScheduleSignup.position, ScheduleSignup.id)
+            .with_for_update()
+        )
+        return result.first()
 
     async def add_signup(self, signup: ScheduleSignup) -> ScheduleSignup:
         self.session.add(signup)

@@ -143,7 +143,14 @@ class ScheduleSignupUserResponse(BaseModel):
     public_id: uuid.UUID
     name: str
     email: str
+    status: str = "signed_up"
+    position: int | None = None
 
 
 class ScheduleSignupListResponse(BaseModel):
     items: list[ScheduleSignupUserResponse]
+
+
+class ScheduleSignupStatusResponse(BaseModel):
+    status: str
+    position: int | None = None
