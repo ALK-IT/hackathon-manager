@@ -55,4 +55,11 @@ Wzorowane na podejściu z [open-mercato](https://github.com/open-mercato/open-me
 | SPEC-036 | Tryb ciemny (dark mode) | Zaimplementowany | [SPEC-036-2026-12-06-tryb-ciemny.md](implemented/SPEC-036-2026-12-06-tryb-ciemny.md) |
 | SPEC-037 | Harmonogram (agenda) wydarzenia | Zaimplementowany | [SPEC-037-2026-12-06-harmonogram-wydarzenia.md](implemented/SPEC-037-2026-12-06-harmonogram-wydarzenia.md) |
 
+| SPEC-038 | Konta jurorów zewnętrznych z delegowanym ocenianiem | Zaimplementowany | [SPEC-038-2026-12-06-jurorzy-zewnetrzni.md](implemented/SPEC-038-2026-12-06-jurorzy-zewnetrzni.md) |
+| SPEC-039 | Głosowanie uczestników (Community Choice) na zgłoszenia konkursowe | Zaimplementowany | [SPEC-039-2026-12-06-glosowanie-community-choice.md](implemented/SPEC-039-2026-12-06-glosowanie-community-choice.md) |
+| SPEC-040 | Preferencje powiadomień użytkownika | Zaimplementowany | [SPEC-040-2026-12-06-preferencje-powiadomien.md](implemented/SPEC-040-2026-12-06-preferencje-powiadomien.md) |
+| SPEC-041 | Eksport harmonogramu do kalendarza (ICS) i zapisy na warsztaty | Zaimplementowany | [SPEC-041-2026-12-06-ics-i-zapisy-na-warsztaty.md](implemented/SPEC-041-2026-12-06-ics-i-zapisy-na-warsztaty.md) |
+| SPEC-042 | Panel statystyk organizatora | Zaimplementowany | [SPEC-042-2026-12-06-panel-statystyk.md](implemented/SPEC-042-2026-12-06-panel-statystyk.md) |
+| SPEC-043 | Wielojęzyczna treść dynamiczna (artykuły, kategorie, harmonogram) | Zaimplementowany | [SPEC-043-2026-12-06-wielojezyczna-tresc.md](implemented/SPEC-043-2026-12-06-wielojezyczna-tresc.md) |
+
 Zasady utrzymania tego indeksu i współpracy z agentami AI: [AGENTS.md](AGENTS.md).
