@@ -1,0 +1,247 @@
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from src.auth.models import User
+from src.competition.exceptions import (
+    CompetitionCategoryNameTakenError,
+    CompetitionCategoryNotFoundError,
+    CompetitionCategoryPermissionDeniedError,
+    InvalidSubmissionDeadlineError,
+    SubmissionDeadlinePassedError,
+)
+from src.competition.models import CompetitionCategory, CompetitionEntry
+from src.competition.repository import CompetitionRepository
+from src.competition.schemas import (
+    CompetitionCategoryCreate,
+    CompetitionCategoryUpdate,
+    CompetitionEntryUpsert,
+)
+from src.hackathon_tasks.exceptions import (
+    TeamRequiredForSubmissionError,
+)
+from src.hackathons.access import can_manage_hackathon
+from src.hackathons.exceptions import HackathonNotFoundError
+from src.hackathons.models import Hackathon
+from src.hackathons.repository import HackathonRepository
+from src.registration.exceptions import RegistrationNotAcceptedError
+from src.registration.models import Registration, RegistrationStatus
+from src.registration.repository import RegistrationRepository
+from src.teams.repository import TeamRepository
+
+
+class CompetitionService:
+    def __init__(
+        self,
+        repository: CompetitionRepository,
+        hackathon_repository: HackathonRepository,
+        registration_repository: RegistrationRepository,
+        team_repository: TeamRepository,
+    ) -> None:
+        self.repository = repository
+        self.hackathon_repository = hackathon_repository
+        self.registration_repository = registration_repository
+        self.team_repository = team_repository
+
+    async def list_categories(
+        self,
+        hackathon_public_id: uuid.UUID,
+        current_user: User,
+    ) -> list[CompetitionCategory]:
+        hackathon = await self._get_hackathon(hackathon_public_id)
+        if can_manage_hackathon(hackathon, current_user):
+            return await self.repository.list_categories_by_hackathon_id(hackathon.id)
+        await self._get_accepted_registration(hackathon_public_id, current_user)
+        return await self.repository.list_categories_by_hackathon_id(
+            hackathon.id,
+            visible_before=datetime.now(UTC),
+        )
+
+    async def create_category(
+        self,
+        hackathon_public_id: uuid.UUID,
+        data: CompetitionCategoryCreate,
+        current_user: User,
+    ) -> CompetitionCategory:
+        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        self._validate_deadline(data.submission_deadline, hackathon)
+        visible_from = data.visible_from or hackathon.start_date
+        if await self.repository.get_category_by_name(hackathon.id, data.name) is not None:
+            raise CompetitionCategoryNameTakenError()
+        category = CompetitionCategory(
+            hackathon_id=hackathon.id,
+            name=data.name,
+            description=data.description,
+            criteria=[criterion.model_dump() for criterion in data.criteria],
+            visible_from=visible_from,
+            submission_deadline=data.submission_deadline,
+        )
+        try:
+            await self.repository.add_category(category)
+            await self.repository.commit()
+            return category
+        except SQLAlchemyError:
+            await self.repository.rollback()
+            raise
+
+    async def update_category(
+        self,
+        hackathon_public_id: uuid.UUID,
+        category_public_id: uuid.UUID,
+        data: CompetitionCategoryUpdate,
+        current_user: User,
+    ) -> CompetitionCategory:
+        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        category = await self._get_category(category_public_id, hackathon_public_id)
+        updates = data.model_dump(exclude_unset=True)
+        if "submission_deadline" in updates:
+            self._validate_deadline(updates["submission_deadline"], hackathon)
+        if (
+            "name" in updates
+            and updates["name"] != category.name
+            and await self.repository.get_category_by_name(hackathon.id, updates["name"])
+            is not None
+        ):
+            raise CompetitionCategoryNameTakenError()
+        for field, value in updates.items():
+            if field == "criteria":
+                category.criteria = (
+                    [criterion.model_dump() for criterion in data.criteria]
+                    if data.criteria is not None
+                    else []
+                )
+            else:
+                setattr(category, field, value)
+        try:
+            await self.repository.commit()
+            await self.repository.refresh_updated_at(category)
+            return category
+        except SQLAlchemyError:
+            await self.repository.rollback()
+            raise
+
+    async def delete_category(
+        self,
+        hackathon_public_id: uuid.UUID,
+        category_public_id: uuid.UUID,
+        current_user: User,
+    ) -> None:
+        await self._get_managed_hackathon(hackathon_public_id, current_user)
+        category = await self._get_category(category_public_id, hackathon_public_id)
+        try:
+            await self.repository.delete_category(category)
+            await self.repository.commit()
+        except SQLAlchemyError:
+            await self.repository.rollback()
+            raise
+
+    async def upsert_entry(
+        self,
+        hackathon_public_id: uuid.UUID,
+        category_public_id: uuid.UUID,
+        data: CompetitionEntryUpsert,
+        current_user: User,
+    ) -> CompetitionEntry:
+        registration = await self._get_accepted_registration(hackathon_public_id, current_user)
+        if registration.team_id is None:
+            raise TeamRequiredForSubmissionError()
+        category = await self._get_category(category_public_id, hackathon_public_id)
+        if datetime.now(UTC) >= category.submission_deadline:
+            raise SubmissionDeadlinePassedError()
+
+        try:
+            await self.team_repository.get_by_id_for_update(registration.team_id)
+            entry = await self.repository.get_entry(category.id, registration.team_id)
+            if entry is None:
+                entry = CompetitionEntry(
+                    category_id=category.id,
+                    team=registration.team,
+                    github_url=data.github_url,
+                    submitted_by=current_user,
+                )
+                await self.repository.add_entry(entry)
+            else:
+                entry.github_url = data.github_url
+                entry.submitted_by = current_user
+            await self.repository.commit()
+            await self.repository.refresh_updated_at(entry)
+            return entry
+        except IntegrityError:
+            await self.repository.rollback()
+            raise
+        except SQLAlchemyError:
+            await self.repository.rollback()
+            raise
+
+    async def list_entries(
+        self,
+        hackathon_public_id: uuid.UUID,
+        category_public_id: uuid.UUID,
+        current_user: User,
+    ) -> tuple[list[CompetitionEntry], int]:
+        await self._get_managed_hackathon(hackathon_public_id, current_user)
+        category = await self._get_category(category_public_id, hackathon_public_id)
+        return await self.repository.list_entries(category.id)
+
+    async def get_own_entry(
+        self,
+        hackathon_public_id: uuid.UUID,
+        category_public_id: uuid.UUID,
+        current_user: User,
+    ) -> CompetitionEntry:
+        registration = await self._get_accepted_registration(hackathon_public_id, current_user)
+        category = await self._get_category(category_public_id, hackathon_public_id)
+        if registration.team_id is None:
+            raise TeamRequiredForSubmissionError()
+        entry = await self.repository.get_entry(category.id, registration.team_id)
+        if entry is None:
+            raise CompetitionCategoryNotFoundError()
+        return entry
+
+    @staticmethod
+    def _validate_deadline(submission_deadline: datetime, hackathon: Hackathon) -> None:
+        if submission_deadline >= hackathon.end_date:
+            raise InvalidSubmissionDeadlineError()
+
+    async def _get_hackathon(self, public_id: uuid.UUID) -> Hackathon:
+        hackathon = await self.hackathon_repository.get_active_by_public_id(public_id)
+        if hackathon is None:
+            raise HackathonNotFoundError()
+        return hackathon
+
+    async def _get_managed_hackathon(
+        self,
+        public_id: uuid.UUID,
+        current_user: User,
+    ) -> Hackathon:
+        hackathon = await self._get_hackathon(public_id)
+        if not can_manage_hackathon(hackathon, current_user):
+            raise CompetitionCategoryPermissionDeniedError()
+        return hackathon
+
+    async def _get_category(
+        self,
+        category_public_id: uuid.UUID,
+        hackathon_public_id: uuid.UUID,
+    ) -> CompetitionCategory:
+        category = await self.repository.get_category_by_public_id_and_hackathon(
+            category_public_id,
+            hackathon_public_id,
+        )
+        if category is None:
+            raise CompetitionCategoryNotFoundError()
+        return category
+
+    async def _get_accepted_registration(
+        self,
+        hackathon_public_id: uuid.UUID,
+        current_user: User,
+    ) -> Registration:
+        registration = await self.registration_repository.get_by_hackathon_and_user(
+            hackathon_public_id,
+            current_user.public_id,
+        )
+        if registration is None or registration.status is not RegistrationStatus.ACCEPTED:
+            raise RegistrationNotAcceptedError()
+        return registration

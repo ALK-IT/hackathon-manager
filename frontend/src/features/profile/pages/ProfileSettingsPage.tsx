@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Button, Card } from '../../../components/ui'
+import { Alert, Button, Card, Input, Label, Select } from '../../../components/ui'
 import { useTranslation } from '../../../i18n/useTranslation'
 import { useAuth, type Language } from '../../auth'
 import { sendPasswordResetLink } from '../api/profileApi'
@@ -54,21 +54,28 @@ export function ProfileSettingsPage() {
   }
 
   return (
-    <main className="app-page profile-page">
-      <nav className="profile-nav" aria-label={t.settings}>
-        <Link to="/profile">{t.backToProfile}</Link>
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+      <nav
+        className="mb-6 flex flex-wrap items-center justify-between gap-4"
+        aria-label={t.settings}
+      >
+        <Link to="/profile" className="text-sm font-medium text-primary hover:underline">
+          {t.backToProfile}
+        </Link>
       </nav>
-      <div className="profile-section-heading">
-        <div>
-          <span className="profile-eyebrow">{t.yourProfile}</span>
-          <h1>{t.accountSettings}</h1>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="grid gap-1">
+          <span className="text-xs font-semibold uppercase tracking-widest text-primary">
+            {t.yourProfile}
+          </span>
+          <h1 className="text-2xl font-semibold tracking-tight">{t.accountSettings}</h1>
         </div>
       </div>
-      <Card className="profile-settings-card">
-        <form className="profile-settings-form" onSubmit={saveSettings}>
-          <label className="form-field" htmlFor="profile-name">
-            <span>{t.username}</span>
-            <input
+      <Card className="grid max-w-2xl gap-6 p-6 shadow-sm">
+        <form className="grid gap-5" onSubmit={saveSettings}>
+          <div className="grid gap-2">
+            <Label htmlFor="profile-name">{t.username}</Label>
+            <Input
               id="profile-name"
               value={name}
               minLength={3}
@@ -77,33 +84,37 @@ export function ProfileSettingsPage() {
               autoComplete="username"
               onChange={(event) => setName(event.target.value)}
             />
-          </label>
-          <label className="form-field" htmlFor="profile-language">
-            <span>{t.language}</span>
-            <select
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="profile-language">{t.language}</Label>
+            <Select
               id="profile-language"
               value={language}
               onChange={(event) => setLanguage(event.target.value as Language)}
             >
               <option value="pl">{t.polish}</option>
               <option value="en">{t.english}</option>
-            </select>
-          </label>
-          <Button type="submit" disabled={isSaving}>
-            {isSaving ? t.saving : t.saveSettings}
-          </Button>
+            </Select>
+          </div>
+          <div>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? t.saving : t.saveSettings}
+            </Button>
+          </div>
         </form>
-        <div className="profile-password-settings">
-          <h2>{t.password}</h2>
-          <p>{t.passwordDescription}</p>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={isSendingPasswordLink}
-            onClick={() => void requestPasswordChange()}
-          >
-            {isSendingPasswordLink ? t.sending : t.sendPasswordLink}
-          </Button>
+        <div className="grid gap-2 border-t border-border pt-6">
+          <h2 className="text-lg font-semibold tracking-tight">{t.password}</h2>
+          <p className="text-sm text-muted-foreground">{t.passwordDescription}</p>
+          <div>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={isSendingPasswordLink}
+              onClick={() => void requestPasswordChange()}
+            >
+              {isSendingPasswordLink ? t.sending : t.sendPasswordLink}
+            </Button>
+          </div>
         </div>
         {message && <Alert>{message}</Alert>}
         {error && <Alert variant="error">{error}</Alert>}

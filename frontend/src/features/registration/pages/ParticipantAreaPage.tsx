@@ -4,11 +4,14 @@ import { ParticipantResults } from '../../evaluations/components/ParticipantResu
 import { Leaderboard } from '../../evaluations/components/Leaderboard'
 import { useHasEnded } from '../../evaluations/utils'
 import { AttendanceQrScanner } from '../../attendance'
+import { ArticleList } from '../../articles'
+import { CompetitionParticipantPanel } from '../../competition'
 import { isHackathonInProgress } from '../../hackathons/utils/hackathonTime'
 import { Alert, Button, Card, Spinner } from '../../../components/ui'
 import { HackathonResourcesPanel } from '../../resources/components/HackathonResourcesPanel'
 import { getParticipantArea } from '../api/registrationApi'
 import { ParticipantTaskCard } from '../components/ParticipantTaskCard'
+import { ChangeTeamForm } from '../components/ChangeTeamForm'
 import type { ParticipantArea } from '../types'
 import { getParticipantAreaErrorMessage } from '../utils/registrationMessages'
 import { useTranslation } from '../../../i18n/useTranslation'
@@ -23,7 +26,7 @@ export function ParticipantAreaPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loadedAt] = useState(() => Date.now())
-  const [activeTab, setActiveTab] = useState<'hackathon' | 'resources'>('hackathon')
+  const [activeTab, setActiveTab] = useState<'hackathon' | 'resources' | 'articles' | 'competitions'>('hackathon')
   const hasEnded = useHasEnded(participantArea?.end_date ?? '')
 
   useEffect(() => {
@@ -55,9 +58,11 @@ export function ParticipantAreaPage() {
   }, [hackathonPublicId, language, refresh, resultsRequested])
 
   return (
-    <main className="app-page">
-      <div className="details-back-link">
-        <Link to="/hackathons">{t.backToList}</Link>
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <div className="mb-6">
+        <Link to="/hackathons" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+          {t.backToList}
+        </Link>
       </div>
 
       {isLoading && <Spinner label={t.loadingParticipantArea} />}
@@ -65,54 +70,80 @@ export function ParticipantAreaPage() {
       {loadError && <Button variant="ghost" onClick={() => setRefresh((value) => value + 1)}>Spróbuj ponownie</Button>}
 
       {participantArea && (
-        <div className="participant-area-stack">
-          <div className="participant-area-tabs" role="tablist" aria-label={language === 'en' ? 'Hackathon view' : 'Widok hackathonu'}>
-            <Button
+        <div className="grid gap-6">
+          <div className="flex flex-wrap gap-1 border-b border-border pb-2" role="tablist" aria-label={language === 'en' ? 'Hackathon view' : 'Widok hackathonu'}>
+            <button
               type="button"
               role="tab"
-              variant="ghost"
               aria-selected={activeTab === 'hackathon'}
               aria-controls="participant-hackathon-panel"
               onClick={() => setActiveTab('hackathon')}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground${activeTab === 'hackathon' ? ' bg-primary/10 text-primary' : ''}`}
             >
               Hackathon
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
               role="tab"
-              variant="ghost"
               aria-selected={activeTab === 'resources'}
               aria-controls="participant-resources-panel"
               onClick={() => setActiveTab('resources')}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground${activeTab === 'resources' ? ' bg-primary/10 text-primary' : ''}`}
             >
               {language === 'en' ? 'My resources' : 'Moje zasoby'}
-            </Button>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'articles'}
+              aria-controls="participant-articles-panel"
+              onClick={() => setActiveTab('articles')}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground${activeTab === 'articles' ? ' bg-primary/10 text-primary' : ''}`}
+            >
+              {t.articlesTab}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'competitions'}
+              aria-controls="participant-competitions-panel"
+              onClick={() => setActiveTab('competitions')}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground${activeTab === 'competitions' ? ' bg-primary/10 text-primary' : ''}`}
+            >
+              {t.competitionTab}
+            </button>
           </div>
 
           {activeTab === 'hackathon' && (
             <div id="participant-hackathon-panel" role="tabpanel">
-              <div className="participant-area-stack">
-                <Card className="participant-area-card">
-                  <h1>{participantArea.name}</h1>
-                  <p>{participantArea.description}</p>
+              <div className="grid gap-6">
+                <Card className="grid gap-4 p-6">
+                  <h1 className="text-2xl font-semibold tracking-tight">{participantArea.name}</h1>
+                  <p className="text-muted-foreground">{participantArea.description}</p>
                   {participantArea.team ? (
                     <section aria-labelledby="participant-team-heading">
-                      <h2 id="participant-team-heading">
+                      <h2 id="participant-team-heading" className="text-lg font-semibold">
                         {language === 'en' ? 'Team' : 'Drużyna'}: {participantArea.team.name}
                       </h2>
-                      <h3>{t.members}</h3>
-                      <ul className="participant-list">
+                      <h3 className="font-medium">{t.members}</h3>
+                      <ul className="grid gap-1 text-sm text-muted-foreground">
                         {participantArea.team.members.map((member) => (
                           <li key={member.public_id}>{member.name}</li>
                         ))}
                       </ul>
+                      <ChangeTeamForm
+                        key={participantArea.public_id}
+                        hackathonPublicId={participantArea.public_id}
+                        startDate={participantArea.start_date}
+                        onChanged={() => setRefresh((value) => value + 1)}
+                      />
                     </section>
                   ) : (
                     <p>{t.noTeam}</p>
                   )}
                 </Card>
 
-                {hasEnded && <nav aria-label="Widok uczestnika">
+                {hasEnded && <nav aria-label="Widok uczestnika" className="flex flex-wrap items-center gap-3">
                   <Button variant="ghost" onClick={() => setParams({})}>Zadania</Button>
                   <Button variant="ghost" onClick={() => setParams({ view: 'results' })}>Zobacz wyniki</Button>
                   {resultsRequested && <Button variant="ghost" onClick={() => setRefresh((value) => value + 1)}>Odśwież wyniki</Button>}
@@ -123,7 +154,7 @@ export function ParticipantAreaPage() {
                   participantArea.end_date,
                   loadedAt,
                 ) && (
-                  <Card>
+                  <Card className="p-6">
                     <AttendanceQrScanner
                       hackathonPublicId={participantArea.public_id}
                     />
@@ -138,10 +169,10 @@ export function ParticipantAreaPage() {
                     )}
                   </>
                 ) : (
-                  <section aria-labelledby="participant-tasks-heading">
-                    <h2 id="participant-tasks-heading">{t.tasks}</h2>
+                  <section aria-labelledby="participant-tasks-heading" className="grid gap-4">
+                    <h2 id="participant-tasks-heading" className="text-lg font-semibold">{t.tasks}</h2>
                   {participantArea.tasks.length > 0 ? (
-                    <div className="participant-task-list">
+                    <div className="grid gap-4">
                       {participantArea.tasks.map((task) => (
                         <ParticipantTaskCard
                           key={task.public_id}
@@ -164,6 +195,22 @@ export function ParticipantAreaPage() {
           {activeTab === 'resources' && (
             <div id="participant-resources-panel" role="tabpanel">
               <HackathonResourcesPanel
+                hackathonPublicId={participantArea.public_id}
+              />
+            </div>
+          )}
+
+          {activeTab === 'articles' && (
+            <div id="participant-articles-panel" role="tabpanel">
+              <ArticleList
+                hackathonPublicId={participantArea.public_id}
+              />
+            </div>
+          )}
+
+          {activeTab === 'competitions' && (
+            <div id="participant-competitions-panel" role="tabpanel">
+              <CompetitionParticipantPanel
                 hackathonPublicId={participantArea.public_id}
               />
             </div>

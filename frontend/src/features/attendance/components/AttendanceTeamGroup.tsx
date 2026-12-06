@@ -14,19 +14,19 @@ export function AttendanceTeamGroup({
   hackathonPublicId,
 }: AttendanceTeamGroupProps) {
   return (
-    <section className="attendance-team-group" aria-label={`Drużyna ${name}`}>
-      <h2>{name}</h2>
+    <section className="rounded-lg border border-border p-4" aria-label={`Drużyna ${name}`}>
+      <h2 className="text-base font-semibold tracking-tight">{name}</h2>
       {hackathonPublicId && participants[0]?.team && (
-        <a href={`/hackathons/${encodeURIComponent(hackathonPublicId)}/solutions?team=${encodeURIComponent(participants[0].team.public_id)}`}>
+        <a className="text-sm text-primary underline-offset-4 hover:underline" href={`/hackathons/${encodeURIComponent(hackathonPublicId)}/solutions?team=${encodeURIComponent(participants[0].team.public_id)}`}>
           Zobacz rozwiązania
         </a>
       )}
-      <ul className="attendance-participants-list">
+      <ul className="list-disc space-y-3 pl-5">
         {participants.map((item) => (
-          <li key={item.registration_public_id}>
-            <div className="attendance-participant-details">
+          <li key={item.registration_public_id} className="flex flex-wrap items-center justify-between gap-1">
+            <div className="flex flex-col gap-0.5 text-sm">
               <strong>{item.participant.name}</strong>
-              <span>{item.participant.email}</span>
+              <span className="text-muted-foreground">{item.participant.email}</span>
               <AttendancePresenceStatus isPresent={item.is_present} />
             </div>
             <ResourceAssignmentControls hackathonPublicId={hackathonPublicId} registrationPublicId={item.registration_public_id} />

@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react'
-import { Alert, Button, Card } from '../../../components/ui'
+import { Alert, Button, Card, Input, Label } from '../../../components/ui'
 import { saveTaskSubmission } from '../api/registrationApi'
 import type { ParticipantTask, TaskSubmission } from '../types'
 import { getTaskSubmissionErrorMessage } from '../utils/registrationMessages'
@@ -48,12 +48,12 @@ export function ParticipantTaskCard({
   }
 
   return (
-    <Card className="participant-task-card">
-      <h3>{task.title}</h3>
-      <p>{task.description}</p>
-      {task.criteria.length > 0 && <section aria-label={language === 'en' ? 'Evaluation criteria' : 'Kryteria oceny'}>
-        <h4>{language === 'en' ? 'Evaluation criteria' : 'Kryteria oceny'}</h4>
-        <ul>
+    <Card className="grid gap-4 p-6">
+      <h3 className="text-lg font-semibold">{task.title}</h3>
+      <p className="text-sm text-muted-foreground">{task.description}</p>
+      {task.criteria.length > 0 && <section aria-label={language === 'en' ? 'Evaluation criteria' : 'Kryteria oceny'} className="grid gap-2">
+        <h4 className="font-medium">{language === 'en' ? 'Evaluation criteria' : 'Kryteria oceny'}</h4>
+        <ul className="grid gap-1 text-sm text-muted-foreground">
           {task.criteria.map((criterion, index) => <li key={`${criterion.name}-${index}`}>
             <strong>{criterion.name}</strong> — {criterion.max_points} {language === 'en' ? 'points' : 'pkt'}
             {criterion.description && <p>{criterion.description}</p>}
@@ -71,9 +71,9 @@ export function ParticipantTaskCard({
       )}
 
       {canSubmit && !submissionsClosed && (
-        <form className="task-submission-form" onSubmit={handleSubmit}>
-          <label htmlFor={`github-url-${task.public_id}`}>{t.githubSolutionLink}</label>
-          <input
+        <form className="grid gap-2" onSubmit={handleSubmit}>
+          <Label htmlFor={`github-url-${task.public_id}`}>{t.githubSolutionLink}</Label>
+          <Input
             id={`github-url-${task.public_id}`}
             type="url"
             value={githubUrl}

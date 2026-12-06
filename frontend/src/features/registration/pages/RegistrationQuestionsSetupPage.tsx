@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Alert, Button, Card } from '../../../components/ui'
+import { Alert, Button, Card, Input, Label } from '../../../components/ui'
 import { createRegistrationQuestions } from '../api/registrationApi'
 import type { RegistrationQuestionPayload } from '../types'
 import { getSaveQuestionsErrorMessage } from '../utils/registrationMessages'
@@ -56,15 +56,15 @@ export function RegistrationQuestionsSetupPage() {
   }
 
   return (
-    <main className="app-page">
-      <Card className="create-hackathon-card">
-        <h1>{t.registrationQuestions}</h1>
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <Card className="grid gap-6 p-6 sm:p-8">
+        <h1 className="text-2xl font-semibold tracking-tight">{t.registrationQuestions}</h1>
         {error && <Alert variant="error">{error}</Alert>}
-        <form className="auth-form" onSubmit={handleSubmit}>
+        <form className="grid gap-4" onSubmit={handleSubmit}>
           {questions.map((question, index) => (
-            <fieldset className="question-editor" key={question.localId}>
-              <label htmlFor={`question-${index}`}>{t.question} {index + 1}</label>
-              <input
+            <fieldset className="grid gap-3 rounded-lg border border-border p-4" key={question.localId}>
+              <Label htmlFor={`question-${index}`}>{t.question} {index + 1}</Label>
+              <Input
                 id={`question-${index}`}
                 value={question.content}
                 maxLength={500}
@@ -72,7 +72,7 @@ export function RegistrationQuestionsSetupPage() {
                   updateQuestion(question.localId, { content: event.target.value })
                 }
               />
-              <label>
+              <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={question.is_required}
@@ -107,9 +107,9 @@ export function RegistrationQuestionsSetupPage() {
             {t.addQuestion}
           </Button>
           {questions.length >= MAX_QUESTIONS && (
-            <p role="status">{t.maxQuestions}</p>
+            <p role="status" className="text-sm text-muted-foreground">{t.maxQuestions}</p>
           )}
-          <div className="form-actions">
+          <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? t.saving : t.saveQuestions}
             </Button>

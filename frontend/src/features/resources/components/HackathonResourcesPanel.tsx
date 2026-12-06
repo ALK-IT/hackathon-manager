@@ -48,13 +48,13 @@ export function HackathonResourcesPanel({
 
   return (
     <section aria-labelledby="hackathon-resources-heading">
-      <h2 id="hackathon-resources-heading">Moje zasoby</h2>
-      <p>Zasoby przypisane Tobie lub Twojej drużynie w tym hackathonie.</p>
+      <h2 id="hackathon-resources-heading" className="text-xl font-semibold tracking-tight">Moje zasoby</h2>
+      <p className="mb-4 text-sm text-muted-foreground">Zasoby przypisane Tobie lub Twojej drużynie w tym hackathonie.</p>
 
       {isLoading && <Spinner label="Ładowanie zasobów…" />}
 
       {error && (
-        <div className="state-stack">
+        <div className="grid gap-2">
           <Alert variant="error">{error}</Alert>
           <Button
             type="button"
@@ -70,7 +70,7 @@ export function HackathonResourcesPanel({
       )}
 
       {!isLoading && !error && resources.length > 0 && (
-        <ul className="resource-list">
+        <ul className="grid gap-4 sm:grid-cols-2">
           {resources.map((resource) => (
             <ResourceCard
               key={resource.public_id}

@@ -103,27 +103,29 @@ export function AttendanceQrGenerator({
   }
 
   return (
-    <section aria-labelledby="attendance-qr-heading">
-      <h2 id="attendance-qr-heading">Potwierdzanie obecności</h2>
-      <p>Kod jest ważny przez 15 minut. Nowy kod unieważnia poprzedni.</p>
+    <section className="space-y-3" aria-labelledby="attendance-qr-heading">
+      <h2 id="attendance-qr-heading" className="text-lg font-semibold tracking-tight">Potwierdzanie obecności</h2>
+      <p className="text-sm text-muted-foreground">Kod jest ważny przez 15 minut. Nowy kod unieważnia poprzedni.</p>
       {error && <Alert variant="error">{error}</Alert>}
-      <Button
-        type="button"
-        variant="ghost"
-        disabled={isGenerating}
-        onClick={() => void handleGenerate()}
-      >
-        {isGenerating
-          ? 'Generowanie…'
-          : qrCodeState.code
-            ? 'Wygeneruj nowy kod QR'
-            : 'Wygeneruj kod QR'}
-      </Button>
-      {qrCodeState.isActive && (
-        <Button type="button" variant="ghost" onClick={handleRemove}>
-          Usuń kod QR
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={isGenerating}
+          onClick={() => void handleGenerate()}
+        >
+          {isGenerating
+            ? 'Generowanie…'
+            : qrCodeState.code
+              ? 'Wygeneruj nowy kod QR'
+              : 'Wygeneruj kod QR'}
         </Button>
-      )}
+        {qrCodeState.isActive && (
+          <Button type="button" variant="ghost" onClick={handleRemove}>
+            Usuń kod QR
+          </Button>
+        )}
+      </div>
       {qrCodeState.code && (
         <AttendanceQrCode
           key={qrCodeState.code.expiresAt}
