@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from src.articles.models import Article
+from src.auth.models import User
 from src.hackathons.models import Hackathon
 from src.registration.models import Registration, RegistrationStatus
 
@@ -60,6 +61,17 @@ class ArticleRepository:
     async def list_accepted_participant_user_ids(self, hackathon_id: int) -> list[int]:
         result = await self.session.scalars(
             select(Registration.user_id).where(
+                Registration.hackathon_id == hackathon_id,
+                Registration.status == RegistrationStatus.ACCEPTED,
+            )
+        )
+        return list(result.all())
+
+    async def list_accepted_participant_emails(self, hackathon_id: int) -> list[str]:
+        result = await self.session.scalars(
+            select(User.email)
+            .join(Registration, Registration.user_id == User.id)
+            .where(
                 Registration.hackathon_id == hackathon_id,
                 Registration.status == RegistrationStatus.ACCEPTED,
             )

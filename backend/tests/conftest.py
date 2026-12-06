@@ -35,6 +35,24 @@ class DiscardingEmailService:
     ) -> None:
         pass
 
+    async def send_article_published(
+        self,
+        recipient: str,
+        hackathon_name: str,
+        hackathon_public_id: str,
+        article_title: str,
+    ) -> None:
+        pass
+
+    async def send_competition_category_published(
+        self,
+        recipient: str,
+        hackathon_name: str,
+        hackathon_public_id: str,
+        category_name: str,
+    ) -> None:
+        pass
+
 
 @pytest.fixture
 async def session() -> AsyncIterator[AsyncSession]:

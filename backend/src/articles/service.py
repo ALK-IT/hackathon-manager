@@ -1,7 +1,10 @@
+import logging
 import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy.exc import SQLAlchemyError
+
+from src.auth.email import EmailDeliveryError, EmailService
 
 from src.articles.exceptions import ArticleNotFoundError, ArticlePermissionDeniedError
 from src.articles.models import Article
@@ -12,10 +15,13 @@ from src.hackathons.access import can_manage_hackathon
 from src.hackathons.exceptions import HackathonNotFoundError
 from src.hackathons.models import Hackathon
 from src.hackathons.repository import HackathonRepository
+from src.notifications.email_channel import get_email_notifications_enabled
 from src.notifications.service import NotificationService
 from src.registration.exceptions import RegistrationNotAcceptedError
 from src.registration.models import RegistrationStatus
 from src.registration.repository import RegistrationRepository
+
+logger = logging.getLogger(__name__)
 
 ARTICLE_PUBLISHED_KIND = "article_published"
 
@@ -27,11 +33,13 @@ class ArticleService:
         hackathon_repository: HackathonRepository,
         registration_repository: RegistrationRepository,
         notification_service: NotificationService,
+        email_service: EmailService,
     ) -> None:
         self.repository = repository
         self.hackathon_repository = hackathon_repository
         self.registration_repository = registration_repository
         self.notification_service = notification_service
+        self.email_service = email_service
 
     async def list_articles(
         self,
@@ -84,10 +92,12 @@ class ArticleService:
             if article.is_published:
                 await self._notify_accepted_participants(hackathon, article)
             await self.repository.commit()
-            return article
         except SQLAlchemyError:
             await self.repository.rollback()
             raise
+        if article.is_published:
+            await self._send_publication_emails(hackathon, article.title)
+        return article
 
     async def update_article(
         self,
@@ -114,10 +124,12 @@ class ArticleService:
                 await self._notify_accepted_participants(hackathon, article)
             await self.repository.commit()
             await self.repository.refresh_updated_at(article)
-            return article
         except SQLAlchemyError:
             await self.repository.rollback()
             raise
+        if newly_published:
+            await self._send_publication_emails(hackathon, article.title)
+        return article
 
     async def delete_article(
         self,
@@ -155,6 +167,29 @@ class ArticleService:
             article_public_id=article.public_id,
             article_title=article.title,
         )
+
+    async def _send_publication_emails(
+        self,
+        hackathon: Hackathon,
+        article_title: str,
+    ) -> None:
+        if not get_email_notifications_enabled():
+            return
+        recipients = await self.repository.list_accepted_participant_emails(hackathon.id)
+        for recipient in recipients:
+            try:
+                await self.email_service.send_article_published(
+                    recipient,
+                    hackathon.name,
+                    str(hackathon.public_id),
+                    article_title,
+                )
+            except EmailDeliveryError:
+                logger.warning(
+                    "Article publication email delivery failed",
+                    extra={"hackathon_public_id": str(hackathon.public_id)},
+                    exc_info=True,
+                )
 
     async def _get_hackathon(self, public_id: uuid.UUID) -> Hackathon:
         hackathon = await self.hackathon_repository.get_active_by_public_id(public_id)

@@ -74,6 +74,41 @@ class EmailService:
             f"na: {status_label}.\n\nSzczegóły wydarzenia: {url}",
         )
 
+    async def send_article_published(
+        self,
+        recipient: str,
+        hackathon_name: str,
+        hackathon_public_id: str,
+        article_title: str,
+    ) -> None:
+        safe_hackathon_name = _email_header_text(hackathon_name)
+        safe_article_title = _email_header_text(article_title)
+        url = f"{get_frontend_url()}/hackathons/{hackathon_public_id}"
+        await self._send(
+            recipient,
+            f"Nowy wpis w hackathonie: {safe_hackathon_name}",
+            f"W organizowanym przez nas hackathonie „{safe_hackathon_name}” opublikowano nowy wpis: "
+            f"„{safe_article_title}”.\n\nZobacz aktualności: {url}",
+        )
+
+    async def send_competition_category_published(
+        self,
+        recipient: str,
+        hackathon_name: str,
+        hackathon_public_id: str,
+        category_name: str,
+    ) -> None:
+        safe_hackathon_name = _email_header_text(hackathon_name)
+        safe_category_name = _email_header_text(category_name)
+        url = f"{get_frontend_url()}/hackathons/{hackathon_public_id}"
+        await self._send(
+            recipient,
+            f"Nowa kategoria konkursowa: {safe_category_name}",
+            f"W hackathonie „{safe_hackathon_name}” wystartowała kategoria konkursowa "
+            f"„{safe_category_name}”. Zgłoszenia przyjmowane są do jej terminu.\n\n"
+            f"Sprawdź szczegóły: {url}",
+        )
+
     async def _send(self, recipient: str, subject: str, content: str) -> None:
         try:
             message = EmailMessage()

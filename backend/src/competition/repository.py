@@ -5,8 +5,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.auth.models import User
 from src.competition.models import CompetitionCategory, CompetitionEntry
 from src.hackathons.models import Hackathon
+from src.registration.models import Registration, RegistrationStatus
 from src.teams.models import Team
 
 
@@ -58,6 +60,17 @@ class CompetitionRepository:
             )
         )
         return result.one_or_none()
+
+    async def list_accepted_participant_emails(self, hackathon_id: int) -> list[str]:
+        result = await self.session.scalars(
+            select(User.email)
+            .join(Registration, Registration.user_id == User.id)
+            .where(
+                Registration.hackathon_id == hackathon_id,
+                Registration.status == RegistrationStatus.ACCEPTED,
+            )
+        )
+        return list(result.all())
 
     async def add_category(self, category: CompetitionCategory) -> CompetitionCategory:
         self.session.add(category)

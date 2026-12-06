@@ -1,8 +1,11 @@
+import logging
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from src.auth.email import EmailDeliveryError, EmailService
 
 from src.auth.models import User
 from src.competition.exceptions import (
@@ -27,6 +30,7 @@ from src.hackathon_tasks.exceptions import (
     TeamRequiredForSubmissionError,
 )
 from src.hackathons.access import can_manage_hackathon
+from src.notifications.email_channel import get_email_notifications_enabled
 from src.hackathons.exceptions import HackathonNotFoundError
 from src.hackathons.models import Hackathon
 from src.hackathons.repository import HackathonRepository
@@ -36,6 +40,9 @@ from src.registration.repository import RegistrationRepository
 from src.teams.repository import TeamRepository
 
 
+logger = logging.getLogger(__name__)
+
+
 class CompetitionService:
     def __init__(
         self,
@@ -43,11 +50,13 @@ class CompetitionService:
         hackathon_repository: HackathonRepository,
         registration_repository: RegistrationRepository,
         team_repository: TeamRepository,
+        email_service: EmailService,
     ) -> None:
         self.repository = repository
         self.hackathon_repository = hackathon_repository
         self.registration_repository = registration_repository
         self.team_repository = team_repository
+        self.email_service = email_service
 
     async def list_categories(
         self,
@@ -85,10 +94,35 @@ class CompetitionService:
         try:
             await self.repository.add_category(category)
             await self.repository.commit()
-            return category
         except SQLAlchemyError:
             await self.repository.rollback()
             raise
+        if visible_from <= datetime.now(UTC):
+            await self._send_category_emails(hackathon, category)
+        return category
+
+    async def _send_category_emails(
+        self,
+        hackathon: Hackathon,
+        category: CompetitionCategory,
+    ) -> None:
+        if not get_email_notifications_enabled():
+            return
+        recipients = await self.repository.list_accepted_participant_emails(hackathon.id)
+        for recipient in recipients:
+            try:
+                await self.email_service.send_competition_category_published(
+                    recipient,
+                    hackathon.name,
+                    str(hackathon.public_id),
+                    category.name,
+                )
+            except EmailDeliveryError:
+                logger.warning(
+                    "Competition category email delivery failed",
+                    extra={"category_public_id": str(category.public_id)},
+                    exc_info=True,
+                )
 
     async def update_category(
         self,

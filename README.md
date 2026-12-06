@@ -205,6 +205,7 @@ VITE_API_URL=http://localhost:8000 npm run dev
 | `API_RATE_LIMIT_READ_REQUESTS` | nie | Limit odczytów na zalogowanego użytkownika, a dla ruchu anonimowego na IP; domyślnie `240` na minutę. |
 | `API_RATE_LIMIT_WRITE_REQUESTS` | nie | Limit operacji zmieniających dane na użytkownika/IP; domyślnie `60` na minutę. |
 | `API_RATE_LIMIT_EXPORT_REQUESTS` | nie | Limit eksportów CSV na użytkownika/IP; domyślnie `10` na minutę. |
+| `EMAIL_NOTIFICATIONS_ENABLED` | nie | Wysyłka e-maili o nowych wpisach i kategoriach konkursowych (kanał SMTP jak wyżej); domyślnie `false`, w docker-compose dev `true` (MailHog). |
 | `VITE_API_URL` | nie | Adres backendu używany podczas budowania frontendu; domyślnie `http://localhost:8000`. |
 | `TEST_DATABASE_URL` | testy | Adres oddzielnej bazy testowej, której nazwa musi kończyć się na `_test`. |
 
