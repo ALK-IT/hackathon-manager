@@ -59,9 +59,7 @@ class NotificationService:
                 kind=ARTICLE_PUBLISHED_KIND,
                 title=article_title[:255],
                 message=f"Nowy wpis w hackathonie {hackathon_name}: {article_title}",
-                target_url=(
-                    f"/hackathons/{hackathon_public_id}?article={article_public_id}"
-                ),
+                target_url=(f"/hackathons/{hackathon_public_id}?article={article_public_id}"),
             )
             for user_id in user_ids
         ]

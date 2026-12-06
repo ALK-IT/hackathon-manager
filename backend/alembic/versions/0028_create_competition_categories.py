@@ -127,7 +127,9 @@ def upgrade() -> None:
     )
     op.create_index("ix_competition_entries_category_id", "competition_entries", ["category_id"])
     op.create_index("ix_competition_entries_team_id", "competition_entries", ["team_id"])
-    op.create_index("ix_competition_entries_submitted_by_id", "competition_entries", ["submitted_by_id"])
+    op.create_index(
+        "ix_competition_entries_submitted_by_id", "competition_entries", ["submitted_by_id"]
+    )
 
 
 def downgrade() -> None:

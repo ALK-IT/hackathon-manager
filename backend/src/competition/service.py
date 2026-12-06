@@ -106,9 +106,11 @@ class CompetitionService:
             raise CompetitionCategoryNameTakenError()
         for field, value in updates.items():
             if field == "criteria":
-                category.criteria = [
-                    criterion.model_dump() for criterion in data.criteria
-                ] if data.criteria is not None else []
+                category.criteria = (
+                    [criterion.model_dump() for criterion in data.criteria]
+                    if data.criteria is not None
+                    else []
+                )
             else:
                 setattr(category, field, value)
         try:

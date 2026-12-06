@@ -146,9 +146,7 @@ async def test_manager_crud_on_categories(
     )
     assert deleted.status_code == 204
 
-    listing = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/competition-categories"
-    )
+    listing = await api_client.get(f"/api/hackathons/{hackathon.public_id}/competition-categories")
     assert listing.json() == []
 
 
@@ -193,9 +191,7 @@ async def test_participant_sees_only_visible_categories(
         json=category_payload(name="Visible"),
     )
     hidden_payload = category_payload(name="Hidden")
-    hidden_payload["visible_from"] = (
-        datetime.now(UTC) + timedelta(hours=6)
-    ).isoformat()
+    hidden_payload["visible_from"] = (datetime.now(UTC) + timedelta(hours=6)).isoformat()
     hidden = await api_client.post(
         f"/api/hackathons/{hackathon.public_id}/competition-categories",
         json=hidden_payload,
@@ -204,9 +200,7 @@ async def test_participant_sees_only_visible_categories(
     assert hidden.status_code == 201
 
     force_authenticate(participant)
-    listing = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/competition-categories"
-    )
+    listing = await api_client.get(f"/api/hackathons/{hackathon.public_id}/competition-categories")
     assert listing.status_code == 200
     names = [item["name"] for item in listing.json()]
     assert names == ["Visible"]
@@ -267,12 +261,8 @@ async def test_entry_rejected_after_deadline(
 
     force_authenticate(admin)
     expired_payload = category_payload(name="Closed")
-    expired_payload["submission_deadline"] = (
-        datetime.now(UTC) - timedelta(minutes=5)
-    ).isoformat()
-    expired_payload["visible_from"] = (
-        datetime.now(UTC) - timedelta(hours=2)
-    ).isoformat()
+    expired_payload["submission_deadline"] = (datetime.now(UTC) - timedelta(minutes=5)).isoformat()
+    expired_payload["visible_from"] = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
     created = await api_client.post(
         f"/api/hackathons/{hackathon.public_id}/competition-categories",
         json=expired_payload,

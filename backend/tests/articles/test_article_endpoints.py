@@ -129,9 +129,7 @@ async def test_manager_creates_draft_publishes_and_notifies_participants(
     )
 
     pending_notifications = list(
-        await session.scalars(
-            select(Notification).where(Notification.user_id == pending.id)
-        )
+        await session.scalars(select(Notification).where(Notification.user_id == pending.id))
     )
     assert pending_notifications == []
 

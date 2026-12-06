@@ -136,7 +136,5 @@ class CompetitionRepository:
     async def rollback(self) -> None:
         await self.session.rollback()
 
-    async def refresh_updated_at(
-        self, instance: CompetitionCategory | CompetitionEntry
-    ) -> None:
+    async def refresh_updated_at(self, instance: CompetitionCategory | CompetitionEntry) -> None:
         await self.session.refresh(instance, attribute_names=["updated_at"])
