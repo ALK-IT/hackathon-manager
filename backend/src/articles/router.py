@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Header, Response, status
 
 from src.articles.dependencies import get_article_service
 from src.articles.schemas import (
@@ -12,8 +12,6 @@ from src.articles.schemas import (
 )
 from src.articles.service import ArticleService
 from src.auth.dependencies import get_current_user
-from fastapi import Header
-
 from src.auth.models import User
 from src.common.localization import normalize_language
 

@@ -1,13 +1,11 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
-
-from fastapi import Header
+from fastapi import APIRouter, Depends, Header, Response, status
 
 from src.auth.dependencies import get_current_user
-from src.common.localization import normalize_language
 from src.auth.models import User
+from src.common.localization import normalize_language
 from src.schedule.dependencies import get_schedule_service
 from src.schedule.schemas import (
     ScheduleItemCreate,
