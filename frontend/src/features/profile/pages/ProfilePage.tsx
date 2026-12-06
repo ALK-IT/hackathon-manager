@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Alert, Button, Card, Spinner } from '../../../components/ui'
+import { Alert, Badge, Button, Card, Spinner } from '../../../components/ui'
 import { useTranslation } from '../../../i18n/useTranslation'
 import { useAuth } from '../../auth'
 import { NotificationBell } from '../../notifications'
@@ -38,6 +38,11 @@ export function ProfilePage() {
     accepted: t.profileAccepted,
     rejected: t.profileRejected,
   }
+  const statusBadgeVariants = {
+    pending: 'warning',
+    accepted: 'success',
+    rejected: 'destructive',
+  } as const
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const [loadedAt] = useState(() => Date.now())
 
@@ -109,23 +114,41 @@ export function ProfilePage() {
   if (!user) return null
 
   return (
-    <main className="app-page profile-page">
-      <nav className="profile-nav" aria-label={t.profileNavigation}>
-        <Link to="/hackathons">{t.backToHackathons}</Link>
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+      <nav
+        className="mb-6 flex flex-wrap items-center justify-between gap-4"
+        aria-label={t.profileNavigation}
+      >
+        <Link to="/hackathons" className="text-sm font-medium text-primary hover:underline">
+          {t.backToHackathons}
+        </Link>
         <NotificationBell />
       </nav>
 
-      <Card className="profile-hero">
-        <div className="profile-avatar" aria-hidden="true">{initials(user.name)}</div>
-        <div className="profile-identity">
-          <span className="profile-eyebrow">{t.yourProfile}</span>
-          <h1>{user.name}</h1>
-          <p>{user.email}</p>
+      <Card className="grid items-center gap-6 border-0 p-8 shadow-lg md:grid-cols-[auto_1fr_auto]">
+        <div
+          className="grid size-20 place-items-center rounded-3xl bg-gradient-to-br from-primary to-primary/70 text-2xl font-bold tracking-wider text-primary-foreground"
+          aria-hidden="true"
+        >
+          {initials(user.name)}
         </div>
-        <div className="profile-hero-actions">
-          <dl className="profile-meta">
-            <div><dt>{t.role}</dt><dd>{user.role === 'admin' ? t.administrator : t.participant}</dd></div>
-            <div><dt>{t.memberSince}</dt><dd>{dateFormatter.format(new Date(user.created_at))}</dd></div>
+        <div className="grid gap-1">
+          <span className="text-xs font-semibold uppercase tracking-widest text-primary">
+            {t.yourProfile}
+          </span>
+          <h1 className="text-2xl font-semibold tracking-tight">{user.name}</h1>
+          <p className="text-sm text-muted-foreground">{user.email}</p>
+        </div>
+        <div className="flex flex-col items-start gap-4 md:items-end">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2 sm:gap-x-8">
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-muted-foreground">{t.role}</dt>
+              <dd className="font-medium">{user.role === 'admin' ? t.administrator : t.participant}</dd>
+            </div>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-muted-foreground">{t.memberSince}</dt>
+              <dd className="font-medium">{dateFormatter.format(new Date(user.created_at))}</dd>
+            </div>
           </dl>
           <Button type="button" variant="ghost" onClick={() => navigate('/profile/settings')}>
             {t.settings}
@@ -133,43 +156,59 @@ export function ProfilePage() {
         </div>
       </Card>
 
-      <section className="profile-section" aria-labelledby="registrations-heading">
-        <div className="profile-section-heading">
-          <div>
-            <span className="profile-eyebrow">{t.yourEvents}</span>
-            <h2 id="registrations-heading">{t.appliedHackathons}</h2>
+      <section className="mt-10" aria-labelledby="registrations-heading">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+          <div className="grid gap-1">
+            <span className="text-xs font-semibold uppercase tracking-widest text-primary">
+              {t.yourEvents}
+            </span>
+            <h2 id="registrations-heading" className="text-xl font-semibold tracking-tight">
+              {t.appliedHackathons}
+            </h2>
           </div>
-          {!isLoading && !error && <span className="profile-count">{total}</span>}
+          {!isLoading && !error && (
+            <span className="grid h-9 min-w-9 place-items-center rounded-full bg-primary/10 px-2 text-sm font-bold text-primary">
+              {total}
+            </span>
+          )}
         </div>
 
-        {isLoading && <div className="profile-state"><Spinner /> {t.loadingProfile}</div>}
+        {isLoading && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Spinner /> {t.loadingProfile}
+          </div>
+        )}
         {error && <Alert variant="error">{error}</Alert>}
         {!isLoading && !error && hackathons.length === 0 && (
-          <Card className="profile-empty">
-            <h3>{t.noEvents}</h3>
-            <p>{t.noEventsDescription}</p>
-            <Link to="/hackathons">{t.findHackathon}</Link>
+          <Card className="grid gap-2 p-10 text-center shadow-sm">
+            <h3 className="text-lg font-semibold tracking-tight">{t.noEvents}</h3>
+            <p className="text-sm text-muted-foreground">{t.noEventsDescription}</p>
+            <Link to="/hackathons" className="font-medium text-primary hover:underline">
+              {t.findHackathon}
+            </Link>
           </Card>
         )}
-        <div className="registration-grid">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {hackathons.map((hackathon) => (
             <Card
-              className="registration-card"
+              className="grid gap-3 p-5 shadow-sm transition-shadow hover:shadow-md"
               key={hackathon.registration_public_id}
             >
               <Link
-                className="registration-card-link"
+                className="grid gap-2 no-underline"
                 to={`/hackathons/${hackathon.hackathon_public_id}`}
               >
-                <div className="registration-card-top">
-                  <span className={`registration-status-badge registration-status-badge--${hackathon.status}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant={statusBadgeVariants[hackathon.status]}>
                     {statusLabels[hackathon.status]}
-                  </span>
-                  <span aria-hidden="true">↗</span>
+                  </Badge>
+                  <span className="text-muted-foreground" aria-hidden="true">↗</span>
                 </div>
-                <h3>{hackathon.name}</h3>
-                <p>{hackathon.description || t.eventDetailsFallback}</p>
-                <div className="registration-card-footer">
+                <h3 className="text-lg font-semibold tracking-tight">{hackathon.name}</h3>
+                <p className="text-sm text-muted-foreground">
+                  {hackathon.description || t.eventDetailsFallback}
+                </p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   <span>{dateFormatter.format(new Date(hackathon.start_date))} – {dateFormatter.format(new Date(hackathon.end_date))}</span>
                   {hackathon.team && <span>{t.team}: {hackathon.team.name}</span>}
                 </div>
@@ -187,7 +226,7 @@ export function ProfilePage() {
         </div>
         {loadMoreError && <Alert variant="error">{loadMoreError}</Alert>}
         {!isLoading && !error && hackathons.length < total && (
-          <div className="profile-load-more">
+          <div className="mt-6 flex justify-center">
             <Button
               variant="ghost"
               disabled={isLoadingMore}

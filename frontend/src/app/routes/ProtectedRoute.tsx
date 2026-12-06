@@ -11,7 +11,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return (
-      <main className="centered-page">
+      <main className="flex min-h-screen items-center justify-center p-6">
         <Spinner label={t.checkingSession} />
       </main>
     )

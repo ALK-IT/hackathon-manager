@@ -79,15 +79,15 @@ export function HackathonList() {
   }
 
   return (
-    <div className="hackathons-layout">
+    <div className="grid gap-6 md:grid-cols-[180px_1fr]">
       <HackathonFilters filters={filters} language={language} onChange={changeFilters} />
-      <section aria-labelledby="hackathon-list-heading">
-        <h2 id="hackathon-list-heading">{t.list}</h2>
+      <section aria-labelledby="hackathon-list-heading" className="grid gap-4">
+        <h2 id="hackathon-list-heading" className="text-lg font-semibold">{t.list}</h2>
 
         {isLoading && <Spinner label={t.loadingHackathons} />}
 
         {error && (
-          <div className="state-stack">
+          <div className="grid gap-4">
             <Alert variant="error">{error}</Alert>
             <Button type="button" onClick={() => setRequestVersion((value) => value + 1)}>
               {t.retry}
@@ -101,7 +101,7 @@ export function HackathonList() {
 
         {!isLoading && !error && hackathons.length > 0 && (
           <>
-            <ul className="hackathon-list">
+            <ul className="grid gap-4 list-none p-0">
               {hackathons.map((hackathon) => (
                 <HackathonListItem
                   key={hackathon.public_id}
@@ -113,7 +113,7 @@ export function HackathonList() {
                 />
               ))}
             </ul>
-            <nav aria-label={language === 'en' ? 'Hackathon pagination' : 'Stronicowanie hackathonów'}>
+            <nav className="mt-2 flex items-center gap-3" aria-label={language === 'en' ? 'Hackathon pagination' : 'Stronicowanie hackathonów'}>
               <Button
                 type="button"
                 variant="ghost"
@@ -122,7 +122,7 @@ export function HackathonList() {
               >
                 {t.previousPage}
               </Button>
-              <span aria-live="polite">{t.page} {page + 1}</span>
+              <span aria-live="polite" className="text-sm text-muted-foreground">{t.page} {page + 1}</span>
               <Button
                 type="button"
                 variant="ghost"

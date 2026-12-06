@@ -67,11 +67,11 @@ export function EditHackathonPage() {
   }
 
   return (
-    <main className="app-page">
-      <Card className="create-hackathon-card">
-        <h1>{t.hackathonSettings}</h1>
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <Card className="p-6">
+        <h1 className="mb-6 text-2xl font-semibold tracking-tight">{t.hackathonSettings}</h1>
         {!form && !error && <Spinner label={t.loadingSettings} />}
-        {error && <Alert variant="error">{error}</Alert>}
+        {error && <div className="mb-4"><Alert variant="error">{error}</Alert></div>}
         {form && (
           <HackathonForm
             initialValues={form}

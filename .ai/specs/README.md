@@ -46,6 +46,8 @@ Wzorowane na podejściu z [open-mercato](https://github.com/open-mercato/open-me
 | SPEC-027 | Podsumowanie uczestnictwa w hackathonie | Zaimplementowany | [implemented/SPEC-027-2026-09-21-podsumowanie-hackathonu.md](implemented/SPEC-027-2026-09-21-podsumowanie-hackathonu.md) |
 | SPEC-028 | Egzekwowanie limitu uczestników hackathonu | Zaimplementowany | [implemented/SPEC-028-2026-09-22-limit-uczestnikow-hackathonu.md](implemented/SPEC-028-2026-09-22-limit-uczestnikow-hackathonu.md) |
 | SPEC-029 | Paginacja obecności i drużyn | Zaimplementowany | [implemented/SPEC-029-2026-09-14-paginacja-obecnosci-i-druzyn.md](implemented/SPEC-029-2026-09-14-paginacja-obecnosci-i-druzyn.md) |
+| SPEC-030 | Wpisy (artykuły) wydarzenia z powiadomieniami uczestników | Zaimplementowany | [implemented/SPEC-030-2026-12-05-wpisy-wydarzenia-z-powiadomieniami.md](implemented/SPEC-030-2026-12-05-wpisy-wydarzenia-z-powiadomieniami.md) |
+| SPEC-032 | Kategorie konkursowe hackathonu z terminami zgłoszeń | Zaimplementowany | [implemented/SPEC-032-2026-12-05-kategorie-konkursowe-z-terminami.md](implemented/SPEC-032-2026-12-05-kategorie-konkursowe-z-terminami.md) |
 
 | SPEC-031 | Samodzielna zmiana drużyny | Zaimplementowany | [implemented/SPEC-031-2026-09-30-zmiana-druzyny.md](implemented/SPEC-031-2026-09-30-zmiana-druzyny.md) |
 

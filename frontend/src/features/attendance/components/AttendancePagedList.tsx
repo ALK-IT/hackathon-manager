@@ -55,26 +55,26 @@ function PagedList<T>({ hackathonPublicId, loadPage, label, emptyMessage, childr
   }, [hackathonPublicId, loadPage, page, version])
 
   return (
-    <section aria-label={label} aria-busy={loading}>
+    <section className="space-y-4" aria-label={label} aria-busy={loading}>
       <Button type="button" variant="ghost" disabled={loading}
         onClick={() => setVersion((current) => current + 1)}>
         {loading ? 'Odświeżanie…' : 'Odśwież listę'}
       </Button>
-      <div aria-live="polite">
-        {loading && <p>Ładowanie listy…</p>}
+      <div className="space-y-3" aria-live="polite">
+        {loading && <p className="text-sm text-muted-foreground">Ładowanie listy…</p>}
         {error && <Alert variant="error">{error}</Alert>}
         {!loading && !error && result && (
           <>
-            <p>Łącznie: {result.total}</p>
-            {result.total === 0 ? <p>{emptyMessage}</p> : children(result.items)}
+            <p className="text-sm font-medium">Łącznie: {result.total}</p>
+            {result.total === 0 ? <p className="text-sm text-muted-foreground">{emptyMessage}</p> : children(result.items)}
           </>
         )}
       </div>
       {!loading && !error && result && result.total > 0 && (
-        <nav aria-label={`Stronicowanie: ${label}`}>
+        <nav className="flex flex-wrap items-center gap-2" aria-label={`Stronicowanie: ${label}`}>
           <Button type="button" variant="ghost" disabled={page === 0}
             onClick={() => setPage((current) => current - 1)}>Poprzednia strona</Button>
-          <span aria-live="polite"> Strona {page + 1} z {Math.ceil(result.total / PAGE_SIZE)} </span>
+          <span className="text-sm text-muted-foreground" aria-live="polite"> Strona {page + 1} z {Math.ceil(result.total / PAGE_SIZE)} </span>
           <Button type="button" variant="ghost"
             disabled={result.offset + result.items.length >= result.total}
             onClick={() => setPage((current) => current + 1)}>Następna strona</Button>

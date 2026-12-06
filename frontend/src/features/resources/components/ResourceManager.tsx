@@ -15,9 +15,9 @@ export function ResourceManager({ hackathonPublicId }: { hackathonPublicId: stri
     await deleteManagedResource(hackathonPublicId, resource.public_id)
     setVersion((value) => value + 1)
   }
-  return <section>
+  return <section className="mt-6 grid gap-4">
     <ResourceCreateForm hackathonPublicId={hackathonPublicId} onCreated={() => setVersion((value) => value + 1)} />
-    <h3>Utworzone zasoby</h3>
-    {resources.length === 0 ? <Alert>Brak utworzonych zasobów.</Alert> : <ul>{resources.map((resource) => <li key={resource.public_id}>{resource.name} ({resource.item_count}) <Button type="button" variant="danger" onClick={() => void remove(resource)}>Usuń</Button></li>)}</ul>}
+    <h3 className="text-lg font-semibold tracking-tight">Utworzone zasoby</h3>
+    {resources.length === 0 ? <Alert>Brak utworzonych zasobów.</Alert> : <ul className="grid gap-2">{resources.map((resource) => <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm" key={resource.public_id}>{resource.name} ({resource.item_count}) <Button type="button" variant="danger" onClick={() => void remove(resource)}>Usuń</Button></li>)}</ul>}
   </section>
 }

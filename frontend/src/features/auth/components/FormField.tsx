@@ -1,24 +1,26 @@
 import type { InputHTMLAttributes } from 'react'
+import { Input, Label } from '../../../components/ui'
 
 interface FormFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
   error?: string
 }
 
-export function FormField({ label, error, id, ...inputProps }: FormFieldProps) {
+export function FormField({ label, error, id, className, ...inputProps }: FormFieldProps) {
   const errorId = `${id}-error`
 
   return (
-    <div className="form-field">
-      <label htmlFor={id}>{label}</label>
-      <input
+    <div className="grid gap-2 text-left">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
         {...inputProps}
         id={id}
+        className={className}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
       />
       {error && (
-        <span id={errorId} className="field-error">
+        <span id={errorId} className="text-sm text-destructive">
           {error}
         </span>
       )}

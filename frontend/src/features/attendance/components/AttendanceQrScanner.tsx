@@ -89,12 +89,12 @@ export function AttendanceQrScanner({
   }
 
   return (
-    <section aria-labelledby="attendance-scanner-heading">
-      <h2 id="attendance-scanner-heading">Potwierdzenie obecności</h2>
-      <p>Zeskanuj kod QR wyświetlony przez organizatora.</p>
+    <section className="space-y-3" aria-labelledby="attendance-scanner-heading">
+      <h2 id="attendance-scanner-heading" className="text-lg font-semibold tracking-tight">Potwierdzenie obecności</h2>
+      <p className="text-sm text-muted-foreground">Zeskanuj kod QR wyświetlony przez organizatora.</p>
       {error && <Alert variant="error">{error}</Alert>}
       {successMessage && <Alert>{successMessage}</Alert>}
-      <div className="attendance-scanner-actions">
+      <div className="flex flex-wrap gap-2">
         {!isScanning ? (
           <Button
             type="button"
@@ -114,8 +114,8 @@ export function AttendanceQrScanner({
         ref={videoRef}
         className={
           isScanning
-            ? 'attendance-scanner-video'
-            : 'attendance-scanner-video is-hidden'
+            ? 'mt-4 block w-full max-w-[480px] rounded-lg bg-black'
+            : 'hidden'
         }
         aria-label="Podgląd kamery do skanowania kodu QR"
         muted

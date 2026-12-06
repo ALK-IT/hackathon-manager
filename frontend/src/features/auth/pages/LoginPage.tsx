@@ -53,7 +53,7 @@ export function LoginPage() {
         <Alert>{t.accountCreated}</Alert>
       )}
       {submitError && <Alert variant="error">{submitError}</Alert>}
-      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+      <form className="grid gap-4" onSubmit={handleSubmit} noValidate>
         <FormField
           id="login-email"
           label={t.email}
@@ -72,12 +72,16 @@ export function LoginPage() {
           error={errors.password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? t.signingIn : t.login}
         </Button>
-        <Link to="/forgot-password">{t.forgotPassword}</Link>
+        <Link to="/forgot-password" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          {t.forgotPassword}
+        </Link>
         {showResendLink && (
-          <Link to="/verify-email">{t.resendActivation}</Link>
+          <Link to="/verify-email" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+            {t.resendActivation}
+          </Link>
         )}
       </form>
     </AuthPageLayout>

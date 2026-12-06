@@ -30,7 +30,7 @@ export function WithdrawRegistrationButton({
   }
 
   return (
-    <div className="withdraw-registration-action">
+    <div className="grid gap-3">
       {error && <Alert variant="error">{error}</Alert>}
       <Button
         type="button"

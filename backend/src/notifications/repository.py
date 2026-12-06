@@ -14,6 +14,9 @@ class NotificationRepository:
     def add(self, notification: Notification) -> None:
         self.session.add(notification)
 
+    def add_all(self, notifications: list[Notification]) -> None:
+        self.session.add_all(notifications)
+
     async def list_for_user(
         self,
         user_id: int,

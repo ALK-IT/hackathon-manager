@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { Alert, Button } from '../../../components/ui'
+import { Alert, Button, Label, Select } from '../../../components/ui'
 import { useAuth } from '../../auth'
 import { getHackathon, getHackathonTasks } from '../../hackathons/api/hackathonsApi'
 import type { HackathonDetails, HackathonTask } from '../../hackathons/types'
@@ -68,27 +68,29 @@ function Review({ id, embedded }: { id: string; embedded: boolean }) {
   const content = <>
       {error ? <><Alert variant="error">{error}</Alert>
         <Button variant="ghost" onClick={() => setRetry((value) => value + 1)}>Spróbuj ponownie</Button></>
-        : !hackathon && <p role="status">Ładowanie hackathonu…</p>}
+        : !hackathon && <p role="status" className="text-sm text-muted-foreground">Ładowanie hackathonu…</p>}
       {hackathon && canManage && <>
-        <p>{hackathon.name}</p>
-        {!ended && <p>Ocenianie będzie dostępne po zakończeniu hackathonu.</p>}
-        <div className="solutions-tabs" role="tablist" aria-label="Widok rozwiązań">
+        <p className="font-medium">{hackathon.name}</p>
+        {!ended && <p className="text-sm text-muted-foreground">Ocenianie będzie dostępne po zakończeniu hackathonu.</p>}
+        <div className="mb-6 flex flex-wrap gap-1 border-b border-border pb-2" role="tablist" aria-label="Widok rozwiązań">
           <Button type="button" role="tab" variant="ghost" aria-selected={view === 'submissions'}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground${view === 'submissions' ? ' bg-primary/10 text-primary' : ''}`}
             onClick={() => setView('submissions')}>Rozwiązania drużyn</Button>
           <Button type="button" role="tab" variant="ghost" aria-selected={view === 'leaderboard'}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground${view === 'leaderboard' ? ' bg-primary/10 text-primary' : ''}`}
             onClick={() => setView('leaderboard')}>Leaderboard</Button>
         </div>
         {view === 'submissions' && <>
-        {teamId && <p>Rozwiązania wybranej drużyny. <Button variant="ghost"
+        {teamId && <p className="text-sm text-muted-foreground">Rozwiązania wybranej drużyny. <Button variant="ghost"
           onClick={() => filter('team', '')}>Pokaż wszystkie drużyny</Button></p>}
-        <div className="submission-filters">
-        <label>Zadanie <select value={taskId ?? ''} onChange={(event) => filter('task', event.target.value)}>
+        <div className="flex flex-wrap gap-4">
+        <Label className="flex items-center gap-2 text-sm text-muted-foreground">Zadanie <Select className="w-auto" value={taskId ?? ''} onChange={(event) => filter('task', event.target.value)}>
           <option value="">Wszystkie zadania</option>
           {tasks.map((task) => <option key={task.public_id} value={task.public_id}>{task.title}</option>)}
-        </select></label>
-        <label>Stan oceny <select value={state} onChange={(event) => filter('evaluated', event.target.value)}>
+        </Select></Label>
+        <Label className="flex items-center gap-2 text-sm text-muted-foreground">Stan oceny <Select className="w-auto" value={state} onChange={(event) => filter('evaluated', event.target.value)}>
           <option value="">Wszystkie</option><option value="false">Nieocenione</option><option value="true">Ocenione</option>
-        </select></label>
+        </Select></Label>
         </div>
         <SubmissionList key={`${id}:${teamId}:${taskId}:${evaluated}`} hackathonId={id}
           teamId={teamId} taskId={taskId} evaluated={evaluated} canEvaluate={ended} />
@@ -99,16 +101,16 @@ function Review({ id, embedded }: { id: string; embedded: boolean }) {
   </>
 
   if (embedded) {
-    return <section aria-label="Rozwiązania">
-      <h2>{ended ? 'Oceń rozwiązania' : 'Zobacz rozwiązania'}</h2>
+    return <section className="space-y-4" aria-label="Rozwiązania">
+      <h2 className="text-lg font-semibold tracking-tight">{ended ? 'Oceń rozwiązania' : 'Zobacz rozwiązania'}</h2>
       {content}
     </section>
   }
 
   return (
-    <main className="app-page">
-      <Link to={`/hackathons/${id}/attendance`}>Wróć do uczestników</Link>
-      <h1>{ended ? 'Oceń rozwiązania' : 'Zobacz rozwiązania'}</h1>
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <Link className="text-sm text-primary underline-offset-4 hover:underline" to={`/hackathons/${id}/attendance`}>Wróć do uczestników</Link>
+      <h1 className="mb-8 mt-4 text-2xl font-semibold tracking-tight">{ended ? 'Oceń rozwiązania' : 'Zobacz rozwiązania'}</h1>
       {content}
     </main>
   )

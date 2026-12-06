@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
-import { Alert, Button } from '../../../components/ui'
+import { Alert, Button, Input, Label, Textarea } from '../../../components/ui'
 import { saveEvaluation, type SubmissionWithTask } from '../api/evaluationsApi'
 import { evaluationError } from '../utils'
 
@@ -46,13 +46,13 @@ export function EvaluationForm({ hackathonId, submission, onSaved }: Props) {
   }
 
   return (
-    <form className="task-submission-form" onSubmit={submit}>
-      <fieldset>
-        <legend>Ocena według kryteriów</legend>
-        {submission.task.criteria.map((criterion, index) => <div key={`${criterion.name}-${index}`}>
-          <label htmlFor={`${id}-criterion-${index}`}>{criterion.name} (0–{criterion.max_points} pkt)</label>
-          {criterion.description && <p>{criterion.description}</p>}
-          <input id={`${id}-criterion-${index}`} type="number" min="0" max={criterion.max_points}
+    <form className="space-y-4" onSubmit={submit}>
+      <fieldset className="space-y-4 rounded-lg border border-border p-4">
+        <legend className="px-2 text-sm font-semibold">Ocena według kryteriów</legend>
+        {submission.task.criteria.map((criterion, index) => <div key={`${criterion.name}-${index}`} className="space-y-1.5">
+          <Label htmlFor={`${id}-criterion-${index}`}>{criterion.name} (0–{criterion.max_points} pkt)</Label>
+          {criterion.description && <p className="text-sm text-muted-foreground">{criterion.description}</p>}
+          <Input id={`${id}-criterion-${index}`} type="number" min="0" max={criterion.max_points}
             step="0.01" required value={scores[index]} disabled={saving}
             onChange={(event) => setScores((current) => current.map((value, itemIndex) =>
               itemIndex === index ? event.target.value : value))} />
@@ -60,12 +60,14 @@ export function EvaluationForm({ hackathonId, submission, onSaved }: Props) {
         {submission.task.criteria.length === 0 && <Alert variant="error">
           To zadanie nie ma kryteriów. Dodaj kryteria w zakładce Zadania przed oceną.
         </Alert>}
-        <p>Łączna ocena: {scores.reduce((total, value) => total + (Number(value) || 0), 0)} / {' '}
+        <p className="text-sm font-medium">Łączna ocena: {scores.reduce((total, value) => total + (Number(value) || 0), 0)} / {' '}
           {submission.task.criteria.reduce((total, criterion) => total + criterion.max_points, 0)}</p>
       </fieldset>
-      <label htmlFor={`${id}-feedback`}>Feedback (opcjonalnie)</label>
-      <textarea id={`${id}-feedback`} maxLength={10000} value={feedback} disabled={saving}
-        onChange={(event) => setFeedback(event.target.value)} />
+      <div className="space-y-1.5">
+        <Label htmlFor={`${id}-feedback`}>Feedback (opcjonalnie)</Label>
+        <Textarea id={`${id}-feedback`} maxLength={10000} value={feedback} disabled={saving}
+          onChange={(event) => setFeedback(event.target.value)} />
+      </div>
       {error && <Alert variant="error">{error}</Alert>}
       <Button variant="ghost" type="submit" disabled={saving}>
         {saving ? 'Zapisywanie…' : 'Zapisz ocenę'}

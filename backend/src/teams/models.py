@@ -16,6 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.models import Base
 
 if TYPE_CHECKING:
+    from src.competition.models import CompetitionEntry
     from src.hackathon_tasks.models import TaskSubmission
     from src.hackathons.models import Hackathon
     from src.registration.models import Registration
@@ -62,6 +63,10 @@ class Team(Base):
         passive_deletes=True,
     )
     task_submissions: Mapped[list["TaskSubmission"]] = relationship(
+        back_populates="team",
+        passive_deletes=True,
+    )
+    competition_entries: Mapped[list["CompetitionEntry"]] = relationship(
         back_populates="team",
         passive_deletes=True,
     )
