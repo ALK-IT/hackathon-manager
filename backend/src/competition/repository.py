@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from src.auth.models import User
-from src.competition.models import CompetitionCategory, CompetitionEntry
+from src.competition.models import CompetitionCategory, CompetitionEntry, CompetitionVote
 from src.hackathons.models import Hackathon
 from src.registration.models import Registration, RegistrationStatus
 from src.teams.models import Team
@@ -142,6 +142,68 @@ class CompetitionRepository:
             .order_by(CompetitionEntry.created_at, CompetitionEntry.id)
         )
         return list(result.unique().all()), int(total or 0)
+
+    async def get_vote(self, category_id: int, user_id: int) -> CompetitionVote | None:
+        result = await self.session.scalars(
+            select(CompetitionVote)
+            .where(
+                CompetitionVote.category_id == category_id,
+                CompetitionVote.user_id == user_id,
+            )
+            .options(
+                selectinload(CompetitionVote.category),
+                selectinload(CompetitionVote.entry),
+            )
+        )
+        return result.one_or_none()
+
+    async def get_vote_for_update(
+        self, category_id: int, user_id: int
+    ) -> CompetitionVote | None:
+        result = await self.session.scalars(
+            select(CompetitionVote)
+            .where(
+                CompetitionVote.category_id == category_id,
+                CompetitionVote.user_id == user_id,
+            )
+            .options(
+                selectinload(CompetitionVote.category),
+                selectinload(CompetitionVote.entry),
+            )
+            .with_for_update()
+        )
+        return result.unique().one_or_none()
+
+    async def get_entry_by_public_id(
+        self, entry_public_id: uuid.UUID
+    ) -> CompetitionEntry | None:
+        result = await self.session.scalars(
+            select(CompetitionEntry)
+            .where(CompetitionEntry.public_id == entry_public_id)
+            .options(
+                selectinload(CompetitionEntry.team),
+                selectinload(CompetitionEntry.submitted_by),
+                selectinload(CompetitionEntry.evaluated_by),
+            )
+        )
+        return result.unique().one_or_none()
+
+    async def add_vote(self, vote: CompetitionVote) -> CompetitionVote:
+        self.session.add(vote)
+        await self.session.flush()
+        return vote
+
+    async def delete_vote(self, vote: CompetitionVote) -> None:
+        await self.session.delete(vote)
+        await self.session.flush()
+
+    async def count_votes(self, category_id: int) -> dict[int, int]:
+        result = await self.session.execute(
+            select(CompetitionVote.entry_id, func.count(CompetitionVote.id))
+            .where(CompetitionVote.category_id == category_id)
+            .group_by(CompetitionVote.entry_id)
+        )
+        return {entry_id: int(count) for entry_id, count in result.tuples().all()}
 
     async def add_entry(self, entry: CompetitionEntry) -> CompetitionEntry:
         self.session.add(entry)

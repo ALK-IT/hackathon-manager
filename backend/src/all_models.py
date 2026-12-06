@@ -1,7 +1,11 @@
 from src.articles.models import Article
 from src.attendance.models import CheckIn, CheckInSession
 from src.auth.models import User
-from src.competition.models import CompetitionCategory, CompetitionEntry
+from src.competition.models import (
+    CompetitionCategory,
+    CompetitionEntry,
+    CompetitionVote,
+)
 from src.hackathon_tasks.models import HackathonTask, TaskSubmission
 from src.jury.models import HackathonJuror, JurorAssignment
 from src.hackathons.models import Hackathon
@@ -22,6 +26,7 @@ __all__ = [
     "CheckInSession",
     "CompetitionCategory",
     "CompetitionEntry",
+    "CompetitionVote",
     "Hackathon",
     "HackathonJuror",
     "HackathonTask",

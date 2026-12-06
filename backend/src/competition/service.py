@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from src.auth.email import EmailDeliveryError, EmailService
 from src.auth.models import User
 from src.competition.exceptions import (
+    CannotVoteForOwnTeamError,
     CompetitionCategoryNameTakenError,
     CompetitionCategoryNotFoundError,
     CompetitionCategoryPermissionDeniedError,
@@ -16,8 +17,10 @@ from src.competition.exceptions import (
     InvalidSubmissionDeadlineError,
     SubmissionDeadlinePassedError,
     SubmissionNotClosedError,
+    VoteNotFoundError,
+    VotingNotOpenError,
 )
-from src.competition.models import CompetitionCategory, CompetitionEntry
+from src.competition.models import CompetitionCategory, CompetitionEntry, CompetitionVote
 from src.competition.repository import CompetitionRepository
 from src.competition.schemas import (
     CompetitionCategoryCreate,
@@ -334,6 +337,83 @@ class CompetitionService:
         if not category.results_visible or datetime.now(UTC) < hackathon.end_date:
             raise CompetitionCategoryPermissionDeniedError()
         return await self.repository.category_leaderboard(category.id)
+
+
+    async def cast_vote(
+        self,
+        hackathon_public_id: uuid.UUID,
+        category_public_id: uuid.UUID,
+        entry_public_id: uuid.UUID,
+        current_user: User,
+    ) -> CompetitionVote:
+        registration = await self._get_accepted_registration(hackathon_public_id, current_user)
+        category = await self._get_category(category_public_id, hackathon_public_id)
+        entry = await self.repository.get_entry_by_public_id(entry_public_id)
+        if entry is None or entry.category_id != category.id:
+            raise CompetitionEntryNotFoundError()
+        self._ensure_voting_open(category, registration)
+        if registration.team_id is not None and entry.team_id == registration.team_id:
+            raise CannotVoteForOwnTeamError()
+        try:
+            existing = await self.repository.get_vote_for_update(category.id, current_user.id)
+            if existing is not None:
+                existing.entry_id = entry.id
+                vote = existing
+            else:
+                vote = CompetitionVote(
+                    category_id=category.id,
+                    entry_id=entry.id,
+                    user_id=current_user.id,
+                )
+                await self.repository.add_vote(vote)
+            await self.repository.commit()
+            loaded = await self.repository.get_vote(category.id, current_user.id)
+            return loaded if loaded is not None else vote
+        except SQLAlchemyError:
+            await self.repository.rollback()
+            raise
+
+    async def retract_vote(
+        self,
+        hackathon_public_id: uuid.UUID,
+        category_public_id: uuid.UUID,
+        current_user: User,
+    ) -> None:
+        registration = await self._get_accepted_registration(hackathon_public_id, current_user)
+        category = await self._get_category(category_public_id, hackathon_public_id)
+        self._ensure_voting_open(category, registration)
+        vote = await self.repository.get_vote(category.id, current_user.id)
+        if vote is None:
+            raise VoteNotFoundError()
+        try:
+            await self.repository.delete_vote(vote)
+            await self.repository.commit()
+        except SQLAlchemyError:
+            await self.repository.rollback()
+            raise
+
+    async def get_own_vote(
+        self,
+        hackathon_public_id: uuid.UUID,
+        category_public_id: uuid.UUID,
+        current_user: User,
+    ) -> CompetitionVote:
+        await self._get_accepted_registration(hackathon_public_id, current_user)
+        category = await self._get_category(category_public_id, hackathon_public_id)
+        vote = await self.repository.get_vote(category.id, current_user.id)
+        if vote is None:
+            raise VoteNotFoundError()
+        return vote
+
+    @staticmethod
+    def _ensure_voting_open(category: CompetitionCategory, registration) -> None:
+        if not category.voting_enabled:
+            raise VotingNotOpenError()
+        now = datetime.now(UTC)
+        if now < category.submission_deadline:
+            raise VotingNotOpenError()
+        if category.voting_deadline is not None and now >= category.voting_deadline:
+            raise VotingNotOpenError()
 
     @staticmethod
     def _validate_deadline(submission_deadline: datetime, hackathon: Hackathon) -> None:

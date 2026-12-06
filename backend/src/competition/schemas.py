@@ -65,6 +65,8 @@ class CompetitionCategoryUpdate(BaseModel):
     visible_from: datetime | None = None
     submission_deadline: datetime | None = None
     results_visible: bool | None = None
+    voting_enabled: bool | None = None
+    voting_deadline: datetime | None = None
 
     _normalize_name = field_validator("name", mode="before")(_normalize_text)
     _normalize_description = field_validator("description", mode="before")(_normalize_text)
@@ -93,6 +95,8 @@ class CompetitionCategoryResponse(BaseModel):
     visible_from: datetime
     submission_deadline: datetime
     results_visible: bool
+    voting_enabled: bool
+    voting_deadline: datetime | None
     created_at: datetime
     updated_at: datetime
 
@@ -220,3 +224,25 @@ class CompetitionLeaderboardEntry(BaseModel):
 
 class CompetitionLeaderboardResponse(BaseModel):
     items: list[CompetitionLeaderboardEntry]
+
+
+class CompetitionVoteResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    public_id: uuid.UUID
+    category_id: uuid.UUID
+    entry_id: uuid.UUID
+
+    @classmethod
+    def from_vote(cls, vote) -> "CompetitionVoteResponse":
+        return cls(
+            public_id=vote.public_id,
+            category_id=vote.category.public_id,
+            entry_id=vote.entry.public_id,
+        )
+
+
+class CompetitionVoteCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    entry_public_id: uuid.UUID

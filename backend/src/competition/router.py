@@ -16,6 +16,8 @@ from src.competition.schemas import (
     CompetitionEntryResponse,
     CompetitionEntryUpsert,
     CompetitionLeaderboardResponse,
+    CompetitionVoteCreate,
+    CompetitionVoteResponse,
 )
 from src.competition.service import CompetitionService
 
@@ -171,3 +173,55 @@ async def category_leaderboard(
             )
         ]
     )
+
+
+@router.post(
+    "/{category_public_id}/votes",
+    response_model=CompetitionVoteResponse,
+)
+async def cast_vote(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    data: CompetitionVoteCreate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> CompetitionVoteResponse:
+    vote = await service.cast_vote(
+        hackathon_public_id,
+        category_public_id,
+        data.entry_public_id,
+        current_user,
+    )
+    return CompetitionVoteResponse.from_vote(vote)
+
+
+@router.get(
+    "/{category_public_id}/votes/mine",
+    response_model=CompetitionVoteResponse,
+)
+async def get_own_vote(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> CompetitionVoteResponse:
+    vote = await service.get_own_vote(
+        hackathon_public_id,
+        category_public_id,
+        current_user,
+    )
+    return CompetitionVoteResponse.from_vote(vote)
+
+
+@router.delete(
+    "/{category_public_id}/votes/mine",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def retract_vote(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> Response:
+    await service.retract_vote(hackathon_public_id, category_public_id, current_user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

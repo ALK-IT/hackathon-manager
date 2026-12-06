@@ -529,3 +529,112 @@ async def test_category_leaderboard_visibility(
     assert leaderboard.status_code == 200
     assert leaderboard.json()["items"][0]["team_name"] == "Competition Crew"
     assert float(leaderboard.json()["items"][0]["total_score"]) == 15.0
+
+
+async def test_community_voting_flow(
+    api_client: AsyncClient,
+    session: AsyncSession,
+    force_authenticate: ForceAuthenticate,
+):
+    admin = await create_user(session, "admin@example.com", role=UserRole.ADMIN)
+    hackathon = await create_hackathon(session, admin)
+    voter = await create_user(session, "voter@example.com")
+    rival_team_participant = await create_user(session, "rival@example.com")
+    from src.teams.models import Team
+
+    own_team = Team(
+        hackathon=hackathon,
+        name="Voters",
+        join_code=uuid.uuid4().hex[:8].upper(),
+    )
+    rival_team = Team(
+        hackathon=hackathon,
+        name="Rivals",
+        join_code=uuid.uuid4().hex[:8].upper(),
+    )
+    session.add_all([own_team, rival_team])
+    await session.flush()
+    session.add_all(
+        [
+            Registration(
+                user=voter,
+                hackathon=hackathon,
+                team=own_team,
+                status=RegistrationStatus.ACCEPTED,
+            ),
+            Registration(
+                user=rival_team_participant,
+                hackathon=hackathon,
+                team=rival_team,
+                status=RegistrationStatus.ACCEPTED,
+            ),
+        ]
+    )
+    await session.commit()
+
+    force_authenticate(admin)
+    category = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories",
+        json=category_payload(name="Voting"),
+    )
+    category_id = category.json()["public_id"]
+
+    force_authenticate(rival_team_participant)
+    rival_entry = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/entries",
+        json={"github_url": "https://github.com/rivals/project"},
+    )
+    rival_entry_id = rival_entry.json()["public_id"]
+
+    force_authenticate(voter)
+    own_entry = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/entries",
+        json={"github_url": "https://github.com/voters/project"},
+    )
+
+    closed = await api_client.patch(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}",
+        json={"voting_enabled": True},
+    )
+    force_authenticate(admin)
+    closed = await api_client.patch(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}",
+        json={
+            "voting_enabled": True,
+            "submission_deadline": (
+                datetime.now(UTC) - timedelta(minutes=1)
+            ).isoformat(),
+        },
+    )
+    assert closed.status_code == 200
+    assert closed.json()["voting_enabled"] is True
+
+    force_authenticate(voter)
+    own_vote = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/votes",
+        json={"entry_public_id": own_entry.json()["public_id"]},
+    )
+    assert own_vote.status_code == 409
+    assert own_vote.json()["error_code"] == "CANNOT_VOTE_FOR_OWN_TEAM"
+
+    vote = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/votes",
+        json={"entry_public_id": rival_entry_id},
+    )
+    assert vote.status_code == 200
+
+    mine = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/votes/mine"
+    )
+    assert mine.json()["entry_id"] == rival_entry_id
+
+    retracted = await api_client.delete(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/votes/mine"
+    )
+    assert retracted.status_code == 204
+
+    gone = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/votes/mine"
+    )
+    assert gone.status_code == 404
+    assert gone.json()["error_code"] == "VOTE_NOT_FOUND"
