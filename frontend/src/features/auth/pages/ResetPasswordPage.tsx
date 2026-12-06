@@ -54,8 +54,8 @@ export function ResetPasswordPage() {
     >
       {saved && <Alert>{t.passwordChanged}</Alert>}
       {error && <Alert variant="error">{error}</Alert>}
-      {tokenRejected && <Link to="/forgot-password">{t.requestNewLink}</Link>}
-      <form className="auth-form" onSubmit={submit} noValidate>
+      {tokenRejected && <Link to="/forgot-password" className="text-sm text-muted-foreground underline-offset-4 hover:underline">{t.requestNewLink}</Link>}
+      <form className="grid gap-4" onSubmit={submit} noValidate>
         <FormField
           id="reset-password"
           label={t.newPassword}
@@ -72,7 +72,7 @@ export function ResetPasswordPage() {
           value={confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}
         />
-        <Button type="submit" disabled={submitting || saved}>
+        <Button type="submit" className="w-full" disabled={submitting || saved}>
           {submitting ? t.saving : t.changePassword}
         </Button>
       </form>

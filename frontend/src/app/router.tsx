@@ -4,6 +4,7 @@ import {
   LoginPage,
   RegisterPage,
   ResetPasswordPage,
+  TermsPage,
   VerifyEmailPage,
 } from '../features/auth'
 import { AttendanceParticipantsPage } from '../features/attendance'
@@ -56,6 +57,7 @@ export function AppRouter() {
       />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/terms" element={<TermsPage />} />
       <Route path="/hackathons" element={<HackathonsPage />} />
       <Route
         path="/profile"

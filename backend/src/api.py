@@ -1,7 +1,9 @@
 from fastapi import APIRouter
 
+from src.articles.router import router as articles_router
 from src.attendance.router import router as attendance_router
 from src.auth.router import router as auth_router
+from src.competition.router import router as competition_router
 from src.hackathon_tasks.router import router as tasks_router
 from src.hackathons.router import router as hackathons_router
 from src.notifications.router import router as notifications_router
@@ -20,3 +22,5 @@ api_router.include_router(registration_router)
 api_router.include_router(teams_router)
 api_router.include_router(resources_router)
 api_router.include_router(attendance_router)
+api_router.include_router(articles_router)
+api_router.include_router(competition_router)

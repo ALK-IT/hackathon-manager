@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Alert, Button, Spinner } from '../../../components/ui'
+import { Alert, Button, Label, Spinner, Textarea } from '../../../components/ui'
 import { FormField } from '../../auth/components/FormField'
 import {
   createHackathonTask,
@@ -160,22 +160,22 @@ export function HackathonTaskManager({
 
       {isLoading && <Spinner label={t.loadingTasks} />}
       {loadError && <Alert variant="error">{loadError}</Alert>}
-      {!isLoading && !loadError && tasks.length === 0 && <p>{t.noTasks}</p>}
+      {!isLoading && !loadError && tasks.length === 0 && <p className="text-sm text-muted-foreground">{t.noTasks}</p>}
       {tasks.length > 0 && (
-        <ul className="hackathon-task-list">
+        <ul className="grid gap-4 list-none p-0">
           {tasks.map((task) => (
-            <li key={task.public_id}>
+            <li key={task.public_id} className="grid gap-2 rounded-lg border border-border p-4">
               <strong>{task.title}</strong>
-              <p>{task.description}</p>
-              <small>
+              <p className="text-sm text-muted-foreground">{task.description}</p>
+              <small className="text-xs text-muted-foreground">
                 {t.visibleFrom}: {new Date(task.visible_from).toLocaleString(language === 'en' ? 'en-US' : 'pl-PL')}
               </small>
-              {task.criteria.length > 0 && <div>
-                <strong>{language === 'en' ? 'Evaluation criteria' : 'Kryteria oceny'}</strong>
-                <ul>
-                  {task.criteria.map((criterion, index) => <li key={`${criterion.name}-${index}`}>
+              {task.criteria.length > 0 && <div className="grid gap-2">
+                <strong className="text-sm">{language === 'en' ? 'Evaluation criteria' : 'Kryteria oceny'}</strong>
+                <ul className="list-disc space-y-1 pl-5">
+                  {task.criteria.map((criterion, index) => <li key={`${criterion.name}-${index}`} className="text-sm">
                     {criterion.name} — {criterion.max_points} {language === 'en' ? 'points' : 'pkt'}
-                    {criterion.description && <p>{criterion.description}</p>}
+                    {criterion.description && <p className="text-sm text-muted-foreground">{criterion.description}</p>}
                   </li>)}
                 </ul>
               </div>}
@@ -187,7 +187,7 @@ export function HackathonTaskManager({
         </ul>
       )}
 
-      <form className="hackathon-task-form" onSubmit={handleSubmit} noValidate>
+      <form className="mt-6 grid gap-4" onSubmit={handleSubmit} noValidate>
         <FormField
           id="task-title"
           label={t.taskName}
@@ -196,9 +196,9 @@ export function HackathonTaskManager({
           required
           onChange={(event) => setTitle(event.target.value)}
         />
-        <div className="form-field">
-          <label htmlFor="task-description">{t.taskDescription}</label>
-          <textarea
+        <div className="grid gap-2">
+          <Label htmlFor="task-description">{t.taskDescription}</Label>
+          <Textarea
             id="task-description"
             value={description}
             maxLength={10_000}
@@ -207,7 +207,8 @@ export function HackathonTaskManager({
             onChange={(event) => setDescription(event.target.value)}
           />
         </div>
-        <div className="task-visibility-field">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-0 flex-1">
           <FormField
             id="task-visible-from"
             label={t.visibleToParticipantsFrom}
@@ -217,6 +218,7 @@ export function HackathonTaskManager({
             required
             onChange={(event) => setVisibleFrom(event.target.value)}
           />
+          </div>
           <Button
             type="button"
             variant="ghost"
@@ -225,21 +227,21 @@ export function HackathonTaskManager({
             {t.hackathonStart}
           </Button>
         </div>
-        <fieldset className="task-criteria-fieldset">
-          <legend>{language === 'en' ? 'Evaluation criteria' : 'Kryteria oceny'}</legend>
-          {criteria.length === 0 && <p>{language === 'en'
+        <fieldset className="grid gap-4 rounded-lg border border-border p-4">
+          <legend className="px-1 text-sm font-medium">{language === 'en' ? 'Evaluation criteria' : 'Kryteria oceny'}</legend>
+          {criteria.length === 0 && <p className="text-sm text-muted-foreground">{language === 'en'
             ? 'No custom criteria. You can add them below.'
             : 'Brak własnych kryteriów. Możesz dodać je poniżej.'}</p>}
-          {criteria.map((criterion, index) => <div className="task-criterion-row" key={index}>
+          {criteria.map((criterion, index) => <div className="grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-[minmax(180px,1fr)_minmax(140px,180px)]" key={index}>
             <FormField id={`task-criterion-name-${index}`} label={language === 'en' ? 'Criterion name' : 'Nazwa kryterium'}
               value={criterion.name} maxLength={200} required
               onChange={(event) => updateCriterion(index, { name: event.target.value })} />
             <FormField id={`task-criterion-points-${index}`} label={language === 'en' ? 'Maximum points' : 'Maksymalna liczba punktów'}
               type="number" min={1} max={1000} value={criterion.max_points} required
               onChange={(event) => updateCriterion(index, { max_points: Number(event.target.value) })} />
-            <div className="form-field">
-              <label htmlFor={`task-criterion-description-${index}`}>{language === 'en' ? 'Criterion description' : 'Opis kryterium'}</label>
-              <textarea id={`task-criterion-description-${index}`} rows={2} maxLength={2000}
+            <div className="grid gap-2">
+              <Label htmlFor={`task-criterion-description-${index}`}>{language === 'en' ? 'Criterion description' : 'Opis kryterium'}</Label>
+              <Textarea id={`task-criterion-description-${index}`} rows={2} maxLength={2000}
                 value={criterion.description}
                 onChange={(event) => updateCriterion(index, { description: event.target.value })} />
             </div>

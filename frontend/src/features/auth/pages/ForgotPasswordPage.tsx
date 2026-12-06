@@ -39,7 +39,7 @@ export function ForgotPasswordPage() {
       footerLinkTo="/login"
     >
       {sent && <Alert>{t.genericEmailSent}</Alert>}
-      <form className="auth-form" onSubmit={submit} noValidate>
+      <form className="grid gap-4" onSubmit={submit} noValidate>
         <FormField
           id="forgot-password-email"
           label={t.email}
@@ -49,7 +49,7 @@ export function ForgotPasswordPage() {
           error={error}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <Button type="submit" disabled={submitting || sent}>
+        <Button type="submit" className="w-full" disabled={submitting || sent}>
           {submitting ? t.sending : t.sendLink}
         </Button>
       </form>

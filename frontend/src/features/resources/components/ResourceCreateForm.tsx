@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react'
-import { Alert, Button } from '../../../components/ui'
+import { Alert, Button, Input, Label, Select, Textarea } from '../../../components/ui'
 import { createResource, importResourceItems } from '../api/resourcesApi'
 import { getResourcesErrorMessage } from '../utils/resourceMessages'
 
@@ -41,27 +41,29 @@ export function ResourceCreateForm({ hackathonPublicId, onCreated }: ResourceCre
   }
 
   return (
-    <form onSubmit={handleSubmit} aria-labelledby="resource-create-heading">
-      <h3 id="resource-create-heading">Dodaj zasoby</h3>
-      <p>Wartości zostaną zaimportowane do ręcznego przypisywania uczestnikom.</p>
+    <form className="grid gap-4" onSubmit={handleSubmit} aria-labelledby="resource-create-heading">
+      <h3 id="resource-create-heading" className="text-lg font-semibold tracking-tight">Dodaj zasoby</h3>
+      <p className="text-sm text-muted-foreground">Wartości zostaną zaimportowane do ręcznego przypisywania uczestnikom.</p>
       {error && <Alert variant="error">{error}</Alert>}
       {success && <Alert>{success}</Alert>}
-      <label>
-        Nazwa zasobu
-        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="np. Klucze API" />
-      </label>
-      <label>
-        Przeznaczenie
-        <select value={target} onChange={(event) => setTarget(event.target.value as 'individual' | 'team')}>
+      <div className="grid gap-2">
+        <Label htmlFor="resource-name">Nazwa zasobu</Label>
+        <Input id="resource-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="np. Klucze API" />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="resource-target">Przeznaczenie</Label>
+        <Select id="resource-target" value={target} onChange={(event) => setTarget(event.target.value as 'individual' | 'team')}>
           <option value="individual">Uczestnik</option>
           <option value="team">Drużyna</option>
-        </select>
-      </label>
-      <label>
-        Wartości (jedna w wierszu)
-        <textarea value={values} onChange={(event) => setValues(event.target.value)} rows={5} />
-      </label>
-      <Button type="submit" disabled={isSaving}>{isSaving ? 'Dodawanie…' : 'Zapisz zasób'}</Button>
+        </Select>
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="resource-values">Wartości (jedna w wierszu)</Label>
+        <Textarea id="resource-values" value={values} onChange={(event) => setValues(event.target.value)} rows={5} />
+      </div>
+      <div>
+        <Button type="submit" disabled={isSaving}>{isSaving ? 'Dodawanie…' : 'Zapisz zasób'}</Button>
+      </div>
     </form>
   )
 }

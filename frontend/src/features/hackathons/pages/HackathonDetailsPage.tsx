@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Button, Card, Countdown, Spinner } from '../../../components/ui'
 import { AttendanceQrGenerator } from '../../attendance'
+import { ArticleManagerPanel } from '../../articles'
+import { CompetitionManagerPanel } from '../../competition'
 import { useAuth } from '../../auth'
 import { useTranslation } from '../../../i18n/useTranslation'
 import { addCoOrganizer, getHackathon } from '../api/hackathonsApi'
@@ -28,7 +30,7 @@ export function HackathonDetailsPage() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [activeTab, setActiveTab] = useState<'details' | 'co-organizers' | 'tasks' | 'attendance'>('details')
+  const [activeTab, setActiveTab] = useState<'details' | 'co-organizers' | 'tasks' | 'attendance' | 'articles' | 'competitions'>('details')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -93,16 +95,16 @@ export function HackathonDetailsPage() {
   }
 
   return (
-    <main className="app-page">
-      <div className="details-back-link">
-        <Link to="/hackathons">{t.backToList}</Link>
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <div className="mb-6">
+        <Link to="/hackathons" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">{t.backToList}</Link>
       </div>
 
       {isLoading && <Spinner label={t.loadingDetails} />}
       {loadError && <Alert variant="error">{loadError}</Alert>}
 
       {hackathon && (
-        <div className="hackathon-details-stack">
+        <div className="grid gap-6">
           {(() => {
             const canManageTasks = hackathon.access_level === 'owner' ||
               hackathon.access_level === 'co_organizer'
@@ -111,33 +113,47 @@ export function HackathonDetailsPage() {
               isHackathonInProgress(hackathon.start_date, hackathon.end_date)
 
             return <>
-          <div className="hackathon-details-tabs" role="tablist" aria-label={language === 'en' ? 'Hackathon sections' : 'Sekcje hackathonu'}>
+          <div className="flex flex-wrap gap-1 border-b border-border pb-2" role="tablist" aria-label={language === 'en' ? 'Hackathon sections' : 'Sekcje hackathonu'}>
             <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'details'}
+              className={activeTab === 'details' ? 'bg-primary/10 text-primary' : undefined}
               aria-controls="hackathon-details-panel" onClick={() => setActiveTab('details')}>
               {language === 'en' ? 'Information' : 'Informacje'}
             </Button>
             <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'co-organizers'}
+              className={activeTab === 'co-organizers' ? 'bg-primary/10 text-primary' : undefined}
               aria-controls="hackathon-co-organizers-panel" onClick={() => setActiveTab('co-organizers')}>
               {t.coOrganizers}
             </Button>
             {canManageTasks && <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'tasks'}
+              className={activeTab === 'tasks' ? 'bg-primary/10 text-primary' : undefined}
               aria-controls="hackathon-tasks-panel" onClick={() => setActiveTab('tasks')}>
               {language === 'en' ? 'Tasks' : 'Zadania'}
+            </Button>}
+            {canManageTasks && <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'articles'}
+              className={activeTab === 'articles' ? 'bg-primary/10 text-primary' : undefined}
+              aria-controls="hackathon-articles-panel" onClick={() => setActiveTab('articles')}>
+              {t.articlesTab}
+            </Button>}
+            {canManageTasks && <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'competitions'}
+              className={activeTab === 'competitions' ? 'bg-primary/10 text-primary' : undefined}
+              aria-controls="hackathon-competitions-panel" onClick={() => setActiveTab('competitions')}>
+              {t.competitionTab}
             </Button>}
             {canManageAttendance && <Button type="button" variant="ghost"
               onClick={() => navigate(`/hackathons/${hackathon.public_id}/attendance`)}>
               {language === 'en' ? 'Participants' : 'Uczestnicy'}
             </Button>}
             {attendanceAvailable && <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'attendance'}
+              className={activeTab === 'attendance' ? 'bg-primary/10 text-primary' : undefined}
               aria-controls="hackathon-attendance-panel" onClick={() => setActiveTab('attendance')}>
               {language === 'en' ? 'QR check-in' : 'Kod QR'}
             </Button>}
           </div>
 
-          {activeTab === 'details' && <Card id="hackathon-details-panel" role="tabpanel">
-            <h1>{hackathon.name}</h1>
-            {hackathon.description && <p>{hackathon.description}</p>}
-            <p>
+          {activeTab === 'details' && <Card id="hackathon-details-panel" role="tabpanel" className="grid gap-4 p-6">
+            <h1 className="text-2xl font-semibold tracking-tight">{hackathon.name}</h1>
+            {hackathon.description && <p className="text-muted-foreground">{hackathon.description}</p>}
+            <p className="text-sm text-muted-foreground">
               {t.term}: {new Date(hackathon.start_date).toLocaleString(language === 'en' ? 'en-US' : 'pl-PL')} –{' '}
               {new Date(hackathon.end_date).toLocaleString(language === 'en' ? 'en-US' : 'pl-PL')}
             </p>
@@ -159,12 +175,12 @@ export function HackathonDetailsPage() {
             )}
           </Card>}
 
-          {activeTab === 'co-organizers' && <Card id="hackathon-co-organizers-panel" role="tabpanel">
-            <h2>{t.coOrganizers}</h2>
+          {activeTab === 'co-organizers' && <Card id="hackathon-co-organizers-panel" role="tabpanel" className="grid gap-4 p-6">
+            <h2 className="text-lg font-semibold">{t.coOrganizers}</h2>
             {hackathon.co_organizers.length === 0 ? (
-              <p>{t.noCoOrganizers}</p>
+              <p className="text-sm text-muted-foreground">{t.noCoOrganizers}</p>
             ) : (
-              <ul className="co-organizer-list">
+              <ul className="list-disc space-y-1 pl-5">
                 {hackathon.co_organizers.map((coOrganizer) => (
                   <li key={coOrganizer.public_id}>{coOrganizer.name}</li>
                 ))}
@@ -172,7 +188,7 @@ export function HackathonDetailsPage() {
             )}
 
             {hackathon.access_level === 'owner' && (
-              <form className="co-organizer-form" onSubmit={handleAddCoOrganizer} noValidate>
+              <form className="mt-2 grid gap-4" onSubmit={handleAddCoOrganizer} noValidate>
                 <CoOrganizerAutocomplete
                   hackathonPublicId={hackathon.public_id}
                   query={coOrganizerName}
@@ -200,7 +216,7 @@ export function HackathonDetailsPage() {
           </Card>}
 
           {activeTab === 'tasks' && canManageTasks && (
-            <Card id="hackathon-tasks-panel" role="tabpanel">
+            <Card id="hackathon-tasks-panel" role="tabpanel" className="p-6">
               <HackathonTaskManager
                 hackathonPublicId={hackathon.public_id}
                 hackathonStartDate={hackathon.start_date}
@@ -209,12 +225,28 @@ export function HackathonDetailsPage() {
             </Card>
           )}
 
+          {activeTab === 'articles' && canManageTasks && (
+            <Card id="hackathon-articles-panel" role="tabpanel" className="p-6">
+              <ArticleManagerPanel
+                hackathonPublicId={hackathon.public_id}
+              />
+            </Card>
+          )}
+
+          {activeTab === 'competitions' && canManageTasks && (
+            <Card id="hackathon-competitions-panel" role="tabpanel" className="p-6">
+              <CompetitionManagerPanel
+                hackathonPublicId={hackathon.public_id}
+              />
+            </Card>
+          )}
+
           {activeTab === 'attendance' && attendanceAvailable && (
-              <Card id="hackathon-attendance-panel" role="tabpanel">
+              <Card id="hackathon-attendance-panel" role="tabpanel" className="grid gap-4 p-6">
                 <AttendanceQrGenerator
                   hackathonPublicId={hackathon.public_id}
                 />
-                <div className="attendance-participants-link">
+                <div>
                   <Button
                     type="button"
                     variant="ghost"

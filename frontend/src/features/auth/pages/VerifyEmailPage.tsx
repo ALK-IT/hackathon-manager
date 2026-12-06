@@ -60,7 +60,7 @@ export function VerifyEmailPage() {
       {status === 'loading' && <Spinner label={t.verifyingAccount} />}
       {status === 'success' && (
         <Alert>
-          {t.accountVerified} <Link to="/login">{t.goToLogin}</Link>.
+          {t.accountVerified} <Link to="/login" className="text-sm font-medium text-primary underline-offset-4 hover:underline">{t.goToLogin}</Link>.
         </Alert>
       )}
       {status === 'error' && (
@@ -69,7 +69,7 @@ export function VerifyEmailPage() {
             <Alert variant="error">{language === 'en' ? 'The link is invalid, expired, or has already been used.' : 'Link jest nieprawidłowy, wygasł albo został już użyty.'}</Alert>
           )}
           {resendMessage && <Alert>{resendMessage}</Alert>}
-          <form className="auth-form" onSubmit={resend} noValidate>
+          <form className="grid gap-4" onSubmit={resend} noValidate>
             <FormField
               id="verification-email"
               label={t.email}
@@ -78,7 +78,7 @@ export function VerifyEmailPage() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
-            <Button type="submit" disabled={resending}>
+            <Button type="submit" className="w-full" disabled={resending}>
               {resending ? t.sending : t.sendNewLink}
             </Button>
           </form>

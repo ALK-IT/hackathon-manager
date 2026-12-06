@@ -52,7 +52,7 @@ function ManagerCheck({ publicId, isAdmin, children }: {
   }, [publicId, isAdmin, attempt])
 
   if (error) return (
-    <main className="app-page">
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
       <Alert variant="error">{error}</Alert>
       <Button variant="ghost" onClick={() => setAttempt((value) => value + 1)}>
         Spróbuj ponownie

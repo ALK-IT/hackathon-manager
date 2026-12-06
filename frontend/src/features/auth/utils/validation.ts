@@ -12,6 +12,7 @@ export interface LoginErrors {
 export interface RegisterErrors extends LoginErrors {
   name?: string
   confirmPassword?: string
+  terms?: string
 }
 
 export function validateLogin(email: string, password: string, language: 'pl' | 'en' = 'pl'): LoginErrors {

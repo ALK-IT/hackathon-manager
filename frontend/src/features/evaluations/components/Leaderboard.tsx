@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button } from '../../../components/ui'
+import { Alert, Button, Label, Select } from '../../../components/ui'
 import {
   getLeaderboard,
   setLeaderboardVisibility,
@@ -60,14 +60,16 @@ export function Leaderboard({
     }
   }
 
-  return <section aria-labelledby="leaderboard-heading">
-    <h3 id="leaderboard-heading">Leaderboard drużyn</h3>
-    <div className="leaderboard-controls">
-      <label htmlFor="leaderboard-limit">Pokaż pierwszych miejsc</label>
-      <select id="leaderboard-limit" value={limit}
-        onChange={(event) => setLimit(Number(event.target.value))}>
-        {LIMITS.map((value) => <option key={value} value={value}>{value}</option>)}
-      </select>
+  return <section className="space-y-4" aria-labelledby="leaderboard-heading">
+    <h3 id="leaderboard-heading" className="text-lg font-semibold tracking-tight">Leaderboard drużyn</h3>
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="space-y-1.5">
+        <Label htmlFor="leaderboard-limit">Pokaż pierwszych miejsc</Label>
+        <Select id="leaderboard-limit" className="w-auto" value={limit}
+          onChange={(event) => setLimit(Number(event.target.value))}>
+          {LIMITS.map((value) => <option key={value} value={value}>{value}</option>)}
+        </Select>
+      </div>
       <Button type="button" variant="ghost" disabled={loading}
         onClick={() => setVersion((current) => current + 1)}>
         {loading ? 'Odświeżanie…' : 'Odśwież ranking'}
@@ -80,14 +82,14 @@ export function Leaderboard({
       </Button>}
     </div>
     {error && <Alert variant="error">{error}</Alert>}
-    {loading && items === null && <p role="status">Ładowanie rankingu…</p>}
-    {!loading && !error && items?.length === 0 && <p>Brak drużyn w rankingu.</p>}
-    {!error && items && items.length > 0 && <table className="leaderboard-table">
-      <thead><tr><th scope="col">Miejsce</th><th scope="col">Drużyna</th>
-        <th scope="col">Suma punktów</th><th scope="col">Ocenione zadania</th></tr></thead>
-      <tbody>{items.map((item) => <tr key={item.team_public_id}>
-        <td>{item.rank}</td><td>{item.team_name}</td><td>{item.total_score}</td>
-        <td>{item.evaluated_tasks}</td>
+    {loading && items === null && <p role="status" className="text-sm text-muted-foreground">Ładowanie rankingu…</p>}
+    {!loading && !error && items?.length === 0 && <p className="text-sm text-muted-foreground">Brak drużyn w rankingu.</p>}
+    {!error && items && items.length > 0 && <table className="w-full text-sm">
+      <thead><tr className="border-b border-border"><th scope="col" className="h-10 px-3 text-left align-middle font-medium text-muted-foreground">Miejsce</th><th scope="col" className="h-10 px-3 text-left align-middle font-medium text-muted-foreground">Drużyna</th>
+        <th scope="col" className="h-10 px-3 text-left align-middle font-medium text-muted-foreground">Suma punktów</th><th scope="col" className="h-10 px-3 text-left align-middle font-medium text-muted-foreground">Ocenione zadania</th></tr></thead>
+      <tbody>{items.map((item) => <tr key={item.team_public_id} className="border-b border-border">
+        <td className="px-3 py-2.5">{item.rank}</td><td className="px-3 py-2.5">{item.team_name}</td><td className="px-3 py-2.5">{item.total_score}</td>
+        <td className="px-3 py-2.5">{item.evaluated_tasks}</td>
       </tr>)}</tbody>
     </table>}
   </section>

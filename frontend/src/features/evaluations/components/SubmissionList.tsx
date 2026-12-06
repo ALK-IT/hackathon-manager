@@ -45,20 +45,20 @@ export function SubmissionList({ hackathonId, teamId, taskId, evaluated, canEval
   }, [hackathonId, teamId, taskId, evaluated, offset, version])
 
   return (
-    <section aria-label="Lista rozwiązań" aria-busy={loading}>
+    <section className="space-y-4" aria-label="Lista rozwiązań" aria-busy={loading}>
       <Button type="button" variant="ghost" disabled={loading}
         onClick={() => setVersion((value) => value + 1)}>Odśwież rozwiązania</Button>
-      {message && <p role="status">{message}</p>}
-      {loading && <p role="status">Ładowanie rozwiązań…</p>}
+      {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
+      {loading && <p role="status" className="text-sm text-muted-foreground">Ładowanie rozwiązań…</p>}
       {error && <Alert variant="error">{error}</Alert>}
       {!loading && !error && page && (
         <>
-          <p>Łącznie rozwiązań: {page.total}</p>
-          {page.total === 0 && <p>Brak przesłanych rozwiązań dla wybranych filtrów.</p>}
+          <p className="text-sm font-medium">Łącznie rozwiązań: {page.total}</p>
+          {page.total === 0 && <p className="text-sm text-muted-foreground">Brak przesłanych rozwiązań dla wybranych filtrów.</p>}
           {page.items.map((submission) => (
-            <Card key={submission.public_id}>
-              <h2>{submission.team.name} — {submission.task.title}</h2>
-              <a href={submission.github_url} target="_blank" rel="noreferrer">{submission.github_url}</a>
+            <Card key={submission.public_id} className="space-y-3 p-6">
+              <h2 className="font-semibold tracking-tight">{submission.team.name} — {submission.task.title}</h2>
+              <a className="break-all text-sm text-primary underline-offset-4 hover:underline" href={submission.github_url} target="_blank" rel="noreferrer">{submission.github_url}</a>
               <EvaluationSummary evaluation={submission.evaluation} criteria={submission.task.criteria} />
               {canEvaluate && <EvaluationForm
                 hackathonId={hackathonId} submission={submission}
@@ -69,10 +69,10 @@ export function SubmissionList({ hackathonId, teamId, taskId, evaluated, canEval
               />}
             </Card>
           ))}
-          {page.total > 0 && <nav aria-label="Strony rozwiązań">
+          {page.total > 0 && <nav className="flex flex-wrap items-center gap-2" aria-label="Strony rozwiązań">
             <Button type="button" variant="ghost" disabled={offset === 0}
               onClick={() => setOffset((value) => value - LIMIT)}>Poprzednia strona</Button>
-            <span> Strona {Math.floor(offset / LIMIT) + 1} z {Math.ceil(page.total / LIMIT)} </span>
+            <span className="text-sm text-muted-foreground"> Strona {Math.floor(offset / LIMIT) + 1} z {Math.ceil(page.total / LIMIT)} </span>
             <Button type="button" variant="ghost" disabled={offset + page.items.length >= page.total}
               onClick={() => setOffset((value) => value + LIMIT)}>Następna strona</Button>
           </nav>}

@@ -81,16 +81,17 @@ export function CoOrganizerAutocomplete({
         required
         onChange={(event) => onQueryChange(event.target.value)}
       />
-      {isSearching && <p role="status">{t.searching}</p>}
+      {isSearching && <p role="status" className="text-sm text-muted-foreground">{t.searching}</p>}
       {searchError && <Alert variant="error">{searchError}</Alert>}
       {candidates.length > 0 && (
-        <ul id={candidatesId} className="co-organizer-candidates" role="listbox">
+        <ul id={candidatesId} className="grid gap-1 list-none rounded-md border border-border p-2" role="listbox">
           {candidates.map((candidate) => (
             <li key={candidate.public_id}>
               <button
                 type="button"
                 role="option"
                 aria-selected={selectedCandidate?.public_id === candidate.public_id}
+                className="w-full rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
                 onClick={() => {
                   onCandidateSelect(candidate)
                   setCandidates([])
