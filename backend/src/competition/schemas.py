@@ -10,7 +10,7 @@ from pydantic import (
     model_validator,
 )
 
-from src.competition.models import CompetitionCategory, CompetitionEntry
+from src.competition.models import CompetitionEntry
 
 
 def _normalize_text(value: object) -> object:

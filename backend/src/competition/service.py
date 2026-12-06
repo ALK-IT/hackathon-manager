@@ -97,12 +97,13 @@ class CompetitionService:
         updates = data.model_dump(exclude_unset=True)
         if "submission_deadline" in updates:
             self._validate_deadline(updates["submission_deadline"], hackathon)
-        if "name" in updates and updates["name"] != category.name:
-            if (
-                await self.repository.get_category_by_name(hackathon.id, updates["name"])
-                is not None
-            ):
-                raise CompetitionCategoryNameTakenError()
+        if (
+            "name" in updates
+            and updates["name"] != category.name
+            and await self.repository.get_category_by_name(hackathon.id, updates["name"])
+            is not None
+        ):
+            raise CompetitionCategoryNameTakenError()
         for field, value in updates.items():
             if field == "criteria":
                 category.criteria = [

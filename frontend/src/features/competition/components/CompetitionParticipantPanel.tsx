@@ -181,7 +181,11 @@ export function CompetitionParticipantPanel({ hackathonPublicId }: CompetitionPa
     return () => controller.abort()
   }, [hackathonPublicId, language, requestVersion])
 
-  const now = Date.now()
+  const [now, setNow] = useState(0)
+
+  useEffect(() => {
+    setNow(Date.now())
+  }, [])
 
   return (
     <section aria-labelledby="competition-participant-heading">

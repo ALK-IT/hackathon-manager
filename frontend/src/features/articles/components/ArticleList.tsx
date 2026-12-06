@@ -24,6 +24,11 @@ export function ArticleList({ hackathonPublicId, isManager = false }: ArticleLis
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [requestVersion, setRequestVersion] = useState(0)
+  const [now, setNow] = useState(0)
+
+  useEffect(() => {
+    setNow(Date.now())
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -51,8 +56,6 @@ export function ArticleList({ hackathonPublicId, isManager = false }: ArticleLis
     void loadArticles()
     return () => controller.abort()
   }, [hackathonPublicId, language, requestVersion, isManager])
-
-  const now = Date.now()
 
   return (
     <section aria-labelledby="articles-list-heading">
