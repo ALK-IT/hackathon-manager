@@ -27,6 +27,8 @@ class ScheduleItemCreate(BaseModel):
     ends_at: datetime
     location: str | None = Field(default=None, max_length=200)
     kind: str = "other"
+    capacity: int | None = Field(default=None, ge=1)
+    registration_opens: bool = True
 
     _normalize_title = field_validator("title", mode="before")(_normalize_text)
     _normalize_description = field_validator("description", mode="before")(_normalize_text)
@@ -59,6 +61,8 @@ class ScheduleItemUpdate(BaseModel):
     ends_at: datetime | None = None
     location: str | None = Field(default=None, max_length=200)
     kind: str | None = None
+    capacity: int | None = Field(default=None, ge=1)
+    registration_opens: bool | None = None
 
     _normalize_title = field_validator("title", mode="before")(_normalize_text)
     _normalize_description = field_validator("description", mode="before")(_normalize_text)
@@ -100,5 +104,20 @@ class ScheduleItemResponse(BaseModel):
     ends_at: datetime
     location: str | None
     kind: str
+    capacity: int | None
+    registration_opens: bool
+    signups_count: int = 0
     created_at: datetime
     updated_at: datetime
+
+
+class ScheduleSignupUserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    public_id: uuid.UUID
+    name: str
+    email: str
+
+
+class ScheduleSignupListResponse(BaseModel):
+    items: list[ScheduleSignupUserResponse]

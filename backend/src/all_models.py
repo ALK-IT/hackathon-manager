@@ -17,7 +17,7 @@ from src.registration.models import (
     RegistrationQuestion,
 )
 from src.resources.models import Resource, ResourceAssignment, ResourceAuditLog, ResourceItem
-from src.schedule.models import ScheduleItem
+from src.schedule.models import ScheduleItem, ScheduleSignup
 from src.teams.models import Team
 
 __all__ = [
@@ -40,6 +40,7 @@ __all__ = [
     "ResourceAuditLog",
     "ResourceItem",
     "ScheduleItem",
+    "ScheduleSignup",
     "TaskSubmission",
     "JurorAssignment",
     "Team",
