@@ -4,7 +4,6 @@ import {
   checkInCurrentUser,
   createCheckInSession,
   getAttendanceParticipants,
-  getAttendanceSummary,
   getAttendanceTeams,
   getCheckIns,
   exportAttendance,
