@@ -76,3 +76,49 @@ export function getDeleteScheduleItemErrorMessage(error: unknown, language: Lang
 
   return 'Nie udało się usunąć punktu programu. Spróbuj ponownie.'
 }
+
+export function getScheduleSignupErrorMessage(error: unknown, language: Language = 'pl'): string {
+  if (language === 'en') {
+    if (error instanceof ApiError) {
+      if (error.status === 401) return 'Sign in again and retry.'
+      if (error.errorCode === 'SCHEDULE_ITEM_FULL')
+        return 'This agenda item has reached its capacity.'
+      if (error.errorCode === 'SCHEDULE_SIGNUP_CLOSED')
+        return 'Signups are closed for this agenda item.'
+      if (error.errorCode === 'SCHEDULE_ALREADY_SIGNED_UP')
+        return 'You are already signed up for this agenda item.'
+    }
+    return 'Could not sign up for the agenda item. Try again.'
+  }
+  if (error instanceof ApiError) {
+    if (error.status === 401) return 'Zaloguj się ponownie i spróbuj jeszcze raz.'
+    if (error.errorCode === 'SCHEDULE_ITEM_FULL')
+      return 'Osiągnięto limit miejsc dla tego punktu programu.'
+    if (error.errorCode === 'SCHEDULE_SIGNUP_CLOSED')
+      return 'Zapisy na ten punkt programu są zamknięte.'
+    if (error.errorCode === 'SCHEDULE_ALREADY_SIGNED_UP')
+      return 'Już jesteś zapisany na ten punkt programu.'
+    return 'Nie udało się zapisać na punkt programu. Spróbuj ponownie.'
+  }
+
+  return 'Nie udało się zapisać na punkt programu. Spróbuj ponownie.'
+}
+
+export function getScheduleWithdrawErrorMessage(error: unknown, language: Language = 'pl'): string {
+  if (language === 'en') {
+    if (error instanceof ApiError) {
+      if (error.status === 401) return 'Sign in again and retry.'
+      if (error.errorCode === 'SCHEDULE_SIGNUP_NOT_FOUND')
+        return 'You are not signed up for this agenda item.'
+    }
+    return 'Could not withdraw from the agenda item. Try again.'
+  }
+  if (error instanceof ApiError) {
+    if (error.status === 401) return 'Zaloguj się ponownie i spróbuj jeszcze raz.'
+    if (error.errorCode === 'SCHEDULE_SIGNUP_NOT_FOUND')
+      return 'Nie jesteś zapisany na ten punkt programu.'
+    return 'Nie udało się wypisać z punktu programu. Spróbuj ponownie.'
+  }
+
+  return 'Nie udało się wypisać z punktu programu. Spróbuj ponownie.'
+}

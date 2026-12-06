@@ -3,6 +3,7 @@ import { Alert, Badge, Button, Card, Spinner } from '../../../components/ui'
 import { listArticles } from '../api/articlesApi'
 import type { Article } from '../types'
 import { useTranslation } from '../../../i18n/useTranslation'
+import { resolveLocalizedText } from '../../../common/localization'
 import { getArticlesErrorMessage } from '../utils/articleMessages'
 
 interface ArticleListProps {
@@ -90,7 +91,9 @@ export function ArticleList({ hackathonPublicId, isManager = false }: ArticleLis
             <li key={article.public_id}>
               <Card className="grid gap-2 p-6">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-semibold">{article.title}</h3>
+                  <h3 className="text-lg font-semibold">
+                    {resolveLocalizedText(language, article.title, article.title_en)}
+                  </h3>
                   {isNewArticle(article, now) && <Badge>{t.articlesNew}</Badge>}
                   {isManager && !article.is_published && (
                     <Badge variant="warning">{t.draft}</Badge>
@@ -109,7 +112,9 @@ export function ArticleList({ hackathonPublicId, isManager = false }: ArticleLis
                     </>
                   )}
                 </p>
-                <p className="whitespace-pre-wrap">{article.content}</p>
+                <p className="whitespace-pre-wrap">
+                  {resolveLocalizedText(language, article.content, article.content_en)}
+                </p>
               </Card>
             </li>
           ))}

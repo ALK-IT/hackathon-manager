@@ -14,6 +14,8 @@ import {
   Textarea,
 } from '../../../components/ui'
 import { FormField } from '../../auth/components/FormField'
+import { LocalizedFieldTabs } from '../../../common/LocalizedFieldTabs'
+import { hasEnTranslation } from '../../../common/localization'
 import {
   createCategory,
   deleteCategory,
@@ -195,7 +197,9 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
   const [loadError, setLoadError] = useState<string | null>(null)
   const [requestVersion, setRequestVersion] = useState(0)
   const [name, setName] = useState('')
+  const [nameEn, setNameEn] = useState('')
   const [description, setDescription] = useState('')
+  const [descriptionEn, setDescriptionEn] = useState('')
   const [submissionDeadline, setSubmissionDeadline] = useState('')
   const [resultsVisible, setResultsVisible] = useState(false)
   const [criteria, setCriteria] = useState<FormCriterion[]>([])
@@ -267,6 +271,8 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
       const payload = {
         name: normalizedName,
         description: normalizedDescription || undefined,
+        name_en: nameEn.trim() || undefined,
+        description_en: descriptionEn.trim() || undefined,
         submission_deadline: new Date(submissionDeadline).toISOString(),
         criteria: normalizedCriteria,
         ...(editingCategoryId ? { results_visible: resultsVisible } : {}),
@@ -299,7 +305,9 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
 
   function resetForm() {
     setName('')
+    setNameEn('')
     setDescription('')
+    setDescriptionEn('')
     setSubmissionDeadline('')
     setResultsVisible(false)
     setCriteria([])
@@ -309,7 +317,9 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
   function startEditing(category: CompetitionCategory) {
     setEditingCategoryId(category.public_id)
     setName(category.name)
+    setNameEn(category.name_en ?? '')
     setDescription(category.description ?? '')
+    setDescriptionEn(category.description_en ?? '')
     setSubmissionDeadline(toLocalDateTime(category.submission_deadline))
     setResultsVisible(category.results_visible)
     setCriteria(category.criteria.map((criterion) => ({
@@ -431,6 +441,9 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
             <li key={category.public_id} className="grid gap-2 rounded-lg border border-border p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <strong>{category.name}</strong>
+                {!hasEnTranslation(category.name, category.name_en) && (
+                  <Badge variant="warning">{t.missingEnTranslation}</Badge>
+                )}
                 <Badge>
                   {t.criteriaTitle}: {category.criteria.length}
                 </Badge>
@@ -588,24 +601,55 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
         <h3 className="text-lg font-semibold">
           {editingCategoryId ? t.editCategory : t.addCategory}
         </h3>
-        <FormField
-          id="category-name"
-          label={t.categoryName}
-          value={name}
-          maxLength={200}
-          required
-          onChange={(event) => setName(event.target.value)}
+        <LocalizedFieldTabs
+          pl={
+            <FormField
+              id="category-name"
+              label={t.categoryName}
+              value={name}
+              maxLength={200}
+              required
+              onChange={(event) => setName(event.target.value)}
+            />
+          }
+          en={
+            <FormField
+              id="category-name-en"
+              label={`${t.categoryName} (EN)`}
+              value={nameEn}
+              maxLength={200}
+              onChange={(event) => setNameEn(event.target.value)}
+            />
+          }
         />
-        <div className="grid gap-2">
-          <Label htmlFor="category-description">{t.categoryDescription}</Label>
-          <Textarea
-            id="category-description"
-            value={description}
-            maxLength={10_000}
-            rows={4}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </div>
+        <LocalizedFieldTabs
+          pl={
+            <div className="grid gap-2">
+              <Label htmlFor="category-description">{t.categoryDescription}</Label>
+              <Textarea
+                id="category-description"
+                value={description}
+                maxLength={10_000}
+                rows={4}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+            </div>
+          }
+          en={
+            <div className="grid gap-2">
+              <Label htmlFor="category-description-en">
+                {`${t.categoryDescription} (EN)`}
+              </Label>
+              <Textarea
+                id="category-description-en"
+                value={descriptionEn}
+                maxLength={10_000}
+                rows={4}
+                onChange={(event) => setDescriptionEn(event.target.value)}
+              />
+            </div>
+          }
+        />
         <FormField
           id="category-deadline"
           label={t.categoryDeadline}

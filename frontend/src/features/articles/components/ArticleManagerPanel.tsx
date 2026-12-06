@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Alert, Badge, Button, Label, Spinner, Textarea } from '../../../components/ui'
 import { FormField } from '../../auth/components/FormField'
+import { LocalizedFieldTabs } from '../../../common/LocalizedFieldTabs'
+import { hasEnTranslation } from '../../../common/localization'
 import {
   createArticle,
   deleteArticle,
@@ -32,7 +34,9 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
   const [loadError, setLoadError] = useState<string | null>(null)
   const [requestVersion, setRequestVersion] = useState(0)
   const [title, setTitle] = useState('')
+  const [titleEn, setTitleEn] = useState('')
   const [content, setContent] = useState('')
+  const [contentEn, setContentEn] = useState('')
   const [isPublished, setIsPublished] = useState(false)
   const [editingArticleId, setEditingArticleId] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -82,6 +86,8 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
       const payload = {
         title: normalizedTitle,
         content: normalizedContent,
+        title_en: titleEn.trim() || undefined,
+        content_en: contentEn.trim() || undefined,
         is_published: isPublished,
       }
       const article = editingArticleId
@@ -112,7 +118,9 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
 
   function resetForm() {
     setTitle('')
+    setTitleEn('')
     setContent('')
+    setContentEn('')
     setIsPublished(false)
     setEditingArticleId(null)
   }
@@ -120,7 +128,9 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
   function startEditing(article: Article) {
     setEditingArticleId(article.public_id)
     setTitle(article.title)
+    setTitleEn(article.title_en ?? '')
     setContent(article.content)
+    setContentEn(article.content_en ?? '')
     setIsPublished(article.is_published)
     setSubmitError(null)
     setSuccessMessage(null)
@@ -206,6 +216,9 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
             <li key={article.public_id} className="grid gap-2 rounded-lg border border-border p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <strong>{article.title}</strong>
+                {!hasEnTranslation(article.title, article.title_en) && (
+                  <Badge variant="warning">{t.missingEnTranslation}</Badge>
+                )}
                 {article.is_published ? (
                   <Badge variant="success">{t.published}</Badge>
                 ) : (
@@ -243,25 +256,54 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
         <h3 className="text-lg font-semibold">
           {editingArticleId ? t.editArticle : t.addArticle}
         </h3>
-        <FormField
-          id="article-title"
-          label={t.articleTitle}
-          value={title}
-          maxLength={200}
-          required
-          onChange={(event) => setTitle(event.target.value)}
+        <LocalizedFieldTabs
+          pl={
+            <FormField
+              id="article-title"
+              label={t.articleTitle}
+              value={title}
+              maxLength={200}
+              required
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          }
+          en={
+            <FormField
+              id="article-title-en"
+              label={`${t.articleTitle} (EN)`}
+              value={titleEn}
+              maxLength={200}
+              onChange={(event) => setTitleEn(event.target.value)}
+            />
+          }
         />
-        <div className="grid gap-2">
-          <Label htmlFor="article-content">{t.articleContent}</Label>
-          <Textarea
-            id="article-content"
-            value={content}
-            maxLength={20_000}
-            rows={8}
-            required
-            onChange={(event) => setContent(event.target.value)}
-          />
-        </div>
+        <LocalizedFieldTabs
+          pl={
+            <div className="grid gap-2">
+              <Label htmlFor="article-content">{t.articleContent}</Label>
+              <Textarea
+                id="article-content"
+                value={content}
+                maxLength={20_000}
+                rows={8}
+                required
+                onChange={(event) => setContent(event.target.value)}
+              />
+            </div>
+          }
+          en={
+            <div className="grid gap-2">
+              <Label htmlFor="article-content-en">{`${t.articleContent} (EN)`}</Label>
+              <Textarea
+                id="article-content-en"
+                value={contentEn}
+                maxLength={20_000}
+                rows={8}
+                onChange={(event) => setContentEn(event.target.value)}
+              />
+            </div>
+          }
+        />
         <div className="flex items-center gap-2">
           <input
             id="article-published"

@@ -8,6 +8,8 @@ export interface CompetitionCategory {
   public_id: string
   name: string
   description: string | null
+  name_en?: string | null
+  description_en?: string | null
   criteria: CompetitionCriterion[]
   visible_from: string
   submission_deadline: string
@@ -27,6 +29,8 @@ export interface CompetitionCriterionPayload {
 export interface CompetitionCategoryPayload {
   name?: string
   description?: string
+  name_en?: string
+  description_en?: string
   criteria?: CompetitionCriterionPayload[]
   visible_from?: string
   submission_deadline?: string

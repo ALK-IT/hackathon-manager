@@ -7,6 +7,7 @@ import { CompetitionManagerPanel } from '../../competition'
 import { TeamManagerPanel } from '../../teams-manager'
 import { JuryManagerPanel, JurorMyCategoriesPanel } from '../../jury'
 import { ScheduleManagerPanel, ScheduleView } from '../../schedule'
+import { StatsPanel } from '../../stats'
 import { useAuth } from '../../auth'
 import { useTranslation } from '../../../i18n/useTranslation'
 import { addCoOrganizer, getHackathon } from '../api/hackathonsApi'
@@ -33,7 +34,7 @@ export function HackathonDetailsPage() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [activeTab, setActiveTab] = useState<'details' | 'co-organizers' | 'tasks' | 'attendance' | 'articles' | 'competitions' | 'teams' | 'schedule' | 'jury'>('details')
+  const [activeTab, setActiveTab] = useState<'details' | 'co-organizers' | 'tasks' | 'attendance' | 'articles' | 'competitions' | 'teams' | 'schedule' | 'jury' | 'stats'>('details')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -146,6 +147,11 @@ export function HackathonDetailsPage() {
               className={activeTab === 'teams' ? 'bg-primary/10 text-primary' : undefined}
               aria-controls="hackathon-teams-panel" onClick={() => setActiveTab('teams')}>
               {t.teamsTab}
+            </Button>}
+            {canManageTasks && <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'stats'}
+              className={activeTab === 'stats' ? 'bg-primary/10 text-primary' : undefined}
+              aria-controls="hackathon-stats-panel" onClick={() => setActiveTab('stats')}>
+              {t.statsTab}
             </Button>}
             <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'schedule'}
               className={activeTab === 'schedule' ? 'bg-primary/10 text-primary' : undefined}
@@ -264,6 +270,12 @@ export function HackathonDetailsPage() {
               <TeamManagerPanel
                 hackathonPublicId={hackathon.public_id}
               />
+            </Card>
+          )}
+
+          {activeTab === 'stats' && canManageTasks && (
+            <Card id="hackathon-stats-panel" role="tabpanel" className="p-6">
+              <StatsPanel hackathonPublicId={hackathon.public_id} />
             </Card>
           )}
 

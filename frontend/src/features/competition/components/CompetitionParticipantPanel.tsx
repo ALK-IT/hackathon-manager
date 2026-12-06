@@ -4,6 +4,7 @@ import { getOwnEntry, listCategories, upsertEntry } from '../api/competitionApi'
 import { CategoryVotingSection } from './CategoryVotingSection'
 import type { CompetitionCategory, CompetitionEntry } from '../types'
 import { useTranslation } from '../../../i18n/useTranslation'
+import { resolveLocalizedText } from '../../../common/localization'
 import { ApiError } from '../../../lib/api/client'
 import {
   getCategoriesErrorMessage,
@@ -241,10 +242,12 @@ export function CompetitionParticipantPanel({ hackathonPublicId }: CompetitionPa
             return (
               <li key={category.public_id}>
                 <Card className="grid gap-2 p-6">
-                  <h3 className="text-lg font-semibold">{category.name}</h3>
-                  {category.description && (
+                  <h3 className="text-lg font-semibold">
+                    {resolveLocalizedText(language, category.name, category.name_en)}
+                  </h3>
+                  {resolveLocalizedText(language, category.description, category.description_en) && (
                     <p className="whitespace-pre-wrap text-muted-foreground">
-                      {category.description}
+                      {resolveLocalizedText(language, category.description, category.description_en)}
                     </p>
                   )}
                   <small className="text-xs text-muted-foreground">

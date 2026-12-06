@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Alert, Button, Spinner } from '../../../components/ui'
-import { getSchedule } from '../api/scheduleApi'
+import { downloadScheduleIcs, getSchedule } from '../api/scheduleApi'
 import type { ScheduleItem } from '../types'
 import { useTranslation } from '../../../i18n/useTranslation'
 import { getScheduleErrorMessage } from '../utils/scheduleMessages'
@@ -16,6 +16,8 @@ export function ScheduleView({ hackathonPublicId }: ScheduleViewProps) {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [requestVersion, setRequestVersion] = useState(0)
+  const [icsError, setIcsError] = useState<string | null>(null)
+  const [isDownloadingIcs, setIsDownloadingIcs] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -38,11 +40,33 @@ export function ScheduleView({ hackathonPublicId }: ScheduleViewProps) {
     return () => controller.abort()
   }, [hackathonPublicId, language, requestVersion])
 
+  async function handleDownloadIcs() {
+    setIsDownloadingIcs(true)
+    setIcsError(null)
+    try {
+      await downloadScheduleIcs(hackathonPublicId)
+    } catch {
+      setIcsError(t.calendarDownloadError)
+    } finally {
+      setIsDownloadingIcs(false)
+    }
+  }
+
   return (
     <section aria-labelledby="schedule-view-heading">
-      <h2 id="schedule-view-heading" className="text-xl font-semibold tracking-tight">
-        {t.scheduleTitle}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="schedule-view-heading" className="text-xl font-semibold tracking-tight">
+          {t.scheduleTitle}
+        </h2>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={isDownloadingIcs}
+          onClick={() => void handleDownloadIcs()}
+        >
+          {t.addToCalendar}
+        </Button>
+      </div>
 
       {isLoading && (
         <Spinner label={language === 'en' ? 'Loading agenda…' : 'Ładowanie harmonogramu…'} />
@@ -61,13 +85,25 @@ export function ScheduleView({ hackathonPublicId }: ScheduleViewProps) {
         </div>
       )}
 
+      {icsError && <Alert variant="error">{icsError}</Alert>}
+
       {!isLoading && !loadError && items.length === 0 && (
         <p className="text-sm text-muted-foreground">{t.scheduleEmpty}</p>
       )}
 
       {!isLoading && !loadError && items.length > 0 && (
         <div className="mt-4">
-          <ScheduleTimeline items={items} />
+          <ScheduleTimeline
+            items={items}
+            hackathonPublicId={hackathonPublicId}
+            onItemChange={(changed) =>
+              setItems((current) =>
+                current.map((item) =>
+                  item.public_id === changed.public_id ? changed : item,
+                ),
+              )
+            }
+          />
         </div>
       )}
     </section>
