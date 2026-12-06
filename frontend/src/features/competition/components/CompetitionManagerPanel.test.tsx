@@ -33,6 +33,8 @@ const category: CompetitionCategory = {
   visible_from: '2030-01-01T00:00:00Z',
   submission_deadline: '2020-06-01T12:00:00Z',
   results_visible: false,
+  voting_enabled: false,
+  voting_deadline: null,
   created_at: '2030-01-01T09:00:00Z',
   updated_at: '2030-01-01T09:00:00Z',
 }

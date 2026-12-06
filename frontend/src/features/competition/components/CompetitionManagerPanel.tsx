@@ -79,7 +79,7 @@ interface EntryEvaluationFormProps {
   onSaved: (entry: CompetitionEntry) => void
 }
 
-function EntryEvaluationForm({
+export function EntryEvaluationForm({
   hackathonPublicId,
   category,
   entry,

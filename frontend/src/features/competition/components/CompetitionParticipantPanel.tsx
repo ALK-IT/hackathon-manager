@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Alert, Button, Card, Input, Label, Spinner } from '../../../components/ui'
 import { getOwnEntry, listCategories, upsertEntry } from '../api/competitionApi'
+import { CategoryVotingSection } from './CategoryVotingSection'
 import type { CompetitionCategory, CompetitionEntry } from '../types'
 import { useTranslation } from '../../../i18n/useTranslation'
 import { ApiError } from '../../../lib/api/client'
@@ -276,6 +277,12 @@ export function CompetitionParticipantPanel({ hackathonPublicId }: CompetitionPa
                     category={category}
                     deadlinePassed={deadlinePassed}
                   />
+                  {category.voting_enabled && (
+                    <CategoryVotingSection
+                      hackathonPublicId={hackathonPublicId}
+                      category={category}
+                    />
+                  )}
                 </Card>
               </li>
             )

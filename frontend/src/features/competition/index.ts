@@ -16,3 +16,5 @@ export type {
   CompetitionLeaderboard,
   CompetitionLeaderboardEntry,
 } from './types'
+export { CategoryVotingSection } from './components/CategoryVotingSection'
+export type { CompetitionVote } from './types'

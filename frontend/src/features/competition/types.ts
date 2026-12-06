@@ -12,6 +12,8 @@ export interface CompetitionCategory {
   visible_from: string
   submission_deadline: string
   results_visible: boolean
+  voting_enabled: boolean
+  voting_deadline: string | null
   created_at: string
   updated_at: string
 }
@@ -87,4 +89,10 @@ export interface CompetitionLeaderboardEntry {
 
 export interface CompetitionLeaderboard {
   items: CompetitionLeaderboardEntry[]
+}
+
+export interface CompetitionVote {
+  public_id: string
+  category_id: string
+  entry_id: string
 }

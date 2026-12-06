@@ -142,3 +142,35 @@ export function getLeaderboardErrorMessage(error: unknown, language: Language = 
 
   return 'Nie udało się pobrać rankingu. Spróbuj ponownie.'
 }
+
+export function getCastVoteErrorMessage(error: unknown, language: Language = 'pl'): string {
+  if (language === 'en') {
+    if (error instanceof ApiError) {
+      if (error.status === 401) return 'Sign in again and retry.'
+      if (error.errorCode === 'CANNOT_VOTE_FOR_OWN_TEAM')
+        return 'You cannot vote for your own team.'
+      if (error.errorCode === 'VOTING_NOT_OPEN') return 'Voting is not open.'
+      if (error.status === 403) return 'You do not have permission to vote.'
+    }
+    return 'Could not cast your vote. Try again.'
+  }
+  if (error instanceof ApiError) {
+    if (error.status === 401) return 'Zaloguj się ponownie i spróbuj jeszcze raz.'
+    if (error.errorCode === 'CANNOT_VOTE_FOR_OWN_TEAM')
+      return 'Nie możesz głosować na własną drużynę.'
+    if (error.errorCode === 'VOTING_NOT_OPEN') return 'Głosowanie nie jest otwarte.'
+    if (error.status === 403) return 'Nie masz uprawnień do głosowania.'
+    return 'Nie udało się oddać głosu. Spróbuj ponownie.'
+  }
+  return 'Nie udało się oddać głosu. Spróbuj ponownie.'
+}
+
+export function getRetractVoteErrorMessage(error: unknown, language: Language = 'pl'): string {
+  if (language === 'en') {
+    if (error instanceof ApiError && error.status === 401) return 'Sign in again and retry.'
+    return 'Could not retract your vote. Try again.'
+  }
+  if (error instanceof ApiError && error.status === 401)
+    return 'Zaloguj się ponownie i spróbuj jeszcze raz.'
+  return 'Nie udało się wycofać głosu. Spróbuj ponownie.'
+}
