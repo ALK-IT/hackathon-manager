@@ -7,9 +7,8 @@ from src.auth.dependencies import get_current_user
 from src.auth.models import User
 from src.competition.schemas import CompetitionCategoryResponse
 from src.hackathons.exceptions import HackathonNotFoundError
-from src.hackathons.repository import HackathonRepository
-from src.jury.exceptions import JurorNotFoundError
 from src.jury.dependencies import get_jury_service
+from src.jury.exceptions import JurorNotFoundError
 from src.jury.schemas import (
     JurorAssignmentCreate,
     JurorCreate,

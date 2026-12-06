@@ -10,15 +10,15 @@ from src.hackathons.models import Hackathon
 from src.hackathons.repository import HackathonRepository
 from src.jury.exceptions import (
     JurorAlreadyAssignedError,
-    JurorPermissionDeniedError,
     JurorAssignmentExistsError,
     JurorAssignmentNotFoundError,
     JurorNotFoundError,
+    JurorPermissionDeniedError,
     JurorUserNotFoundError,
 )
 from src.jury.models import HackathonJuror, JurorAssignment
 from src.jury.repository import JuryRepository
-from src.jury.schemas import JurorCreate, JurorAssignmentCreate
+from src.jury.schemas import JurorAssignmentCreate, JurorCreate
 from src.notifications.service import NotificationService
 
 
@@ -97,7 +97,7 @@ class JuryService:
         data: JurorAssignmentCreate,
         current_user: User,
     ) -> JurorAssignment:
-        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        await self._get_managed_hackathon(hackathon_public_id, current_user)
         juror = await self._get_juror(juror_public_id, hackathon_public_id)
         category = await self.competition_repository.get_category_by_public_id_and_hackathon(
             data.category_public_id,

@@ -11,8 +11,6 @@ from src.main import app
 from src.notifications.models import Notification
 from src.registration.models import Registration, RegistrationStatus
 
-
-
 ForceAuthenticate = Callable[[User | None], None]
 
 async def create_user(

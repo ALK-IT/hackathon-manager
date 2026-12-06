@@ -207,7 +207,7 @@ async def test_schedule_ics_export(
     assert "BEGIN:VCALENDAR" in body
     assert "X-WR-CALNAME:Schedule Test Hackathon" in body
     assert "BEGIN:VEVENT" in body
-    assert "SUMMARY:Otwarcie\; ALC" in body
+    assert r"SUMMARY:Otwarcie\; ALC" in body
     assert "LOCATION:Aula" in body
     assert "END:VCALENDAR" in body
     assert body.endswith("\r\n")

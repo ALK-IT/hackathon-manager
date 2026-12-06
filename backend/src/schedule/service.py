@@ -45,7 +45,7 @@ class ScheduleService:
         items = await self.repository.list_by_hackathon_id(hackathon.id)
         counts = await self.repository.count_signups_by_hackathon_id(hackathon.id)
         for item in items:
-            setattr(item, "signups_count", counts.get(item.id, 0))
+            item.signups_count = counts.get(item.id, 0)
         return items
 
     async def create_item(
@@ -193,7 +193,7 @@ class ScheduleService:
         item_public_id: uuid.UUID,
         current_user: User,
     ) -> ScheduleSignup:
-        hackathon = await self._get_hackathon(hackathon_public_id)
+        await self._get_hackathon(hackathon_public_id)
         item = await self._get_item(item_public_id, hackathon_public_id)
         if not item.registration_opens:
             raise ScheduleSignupClosedError()

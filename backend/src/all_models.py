@@ -7,8 +7,8 @@ from src.competition.models import (
     CompetitionVote,
 )
 from src.hackathon_tasks.models import HackathonTask, TaskSubmission
-from src.jury.models import HackathonJuror, JurorAssignment
 from src.hackathons.models import Hackathon
+from src.jury.models import HackathonJuror, JurorAssignment
 from src.notifications.models import Notification
 from src.notifications.preferences_models import NotificationPreference
 from src.registration.models import (
@@ -30,6 +30,7 @@ __all__ = [
     "Hackathon",
     "HackathonJuror",
     "HackathonTask",
+    "JurorAssignment",
     "Notification",
     "NotificationPreference",
     "Registration",
@@ -42,7 +43,6 @@ __all__ = [
     "ScheduleItem",
     "ScheduleSignup",
     "TaskSubmission",
-    "JurorAssignment",
     "Team",
     "User",
 ]

@@ -236,13 +236,15 @@ class CompetitionService:
     ) -> tuple[list[CompetitionEntry], int]:
         hackathon = await self._get_hackathon(hackathon_public_id)
         category = await self._get_category(category_public_id, hackathon_public_id)
-        if not can_manage_hackathon(hackathon, current_user):
-            if self.jury_repository is None or not (
+        if not can_manage_hackathon(hackathon, current_user) and (
+            self.jury_repository is None
+            or not (
                 await self.jury_repository.is_assigned_to_category(
                     hackathon.id, current_user.id, category.id
                 )
-            ):
-                raise CompetitionCategoryPermissionDeniedError()
+            )
+        ):
+            raise CompetitionCategoryPermissionDeniedError()
         return await self.repository.list_entries(category.id)
 
     async def get_own_entry(
@@ -270,13 +272,15 @@ class CompetitionService:
     ) -> CompetitionEntry:
         hackathon = await self._get_hackathon(hackathon_public_id)
         category = await self._get_category(category_public_id, hackathon_public_id)
-        if not can_manage_hackathon(hackathon, current_user):
-            if self.jury_repository is None or not (
+        if not can_manage_hackathon(hackathon, current_user) and (
+            self.jury_repository is None
+            or not (
                 await self.jury_repository.is_assigned_to_category(
                     hackathon.id, current_user.id, category.id
                 )
-            ):
-                raise CompetitionCategoryPermissionDeniedError()
+            )
+        ):
+            raise CompetitionCategoryPermissionDeniedError()
         if datetime.now(UTC) < category.submission_deadline:
             raise SubmissionNotClosedError()
         entry = await self.repository.get_entry_for_update(entry_public_id, category.id)

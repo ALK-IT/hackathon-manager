@@ -112,7 +112,7 @@ async def test_manager_adds_juror_assigns_category_and_juror_evaluates(
         json={"email": juror_user.email},
     )
     assert juror_created.status_code == 201
-    juror_id = juror_created.json()["public_id"]
+
 
     notifications = list(
         await session.scalars(
@@ -130,6 +130,7 @@ async def test_manager_adds_juror_assigns_category_and_juror_evaluates(
     )
     assert duplicate.status_code == 409
     assert duplicate.json()["error_code"] == "JUROR_ALREADY_ASSIGNED"
+    juror_id = juror_created.json()["public_id"]
 
     assignment = await api_client.post(
         f"/api/hackathons/{hackathon.public_id}/jury/{juror_id}/assignments",
@@ -211,11 +212,10 @@ async def test_unassigned_juror_and_stranger_cannot_evaluate(
         },
     )
     category_id = category.json()["public_id"]
-    juror_created = await api_client.post(
+    await api_client.post(
         f"/api/hackathons/{hackathon.public_id}/jury",
         json={"email": juror_user.email},
     )
-    juror_id = juror_created.json()["public_id"]
 
     force_authenticate(juror_user)
     forbidden_list = await api_client.get(
