@@ -13,6 +13,6 @@ def get_notification_service(
     session: AsyncSession = Depends(get_session),
 ) -> NotificationService:
     return NotificationService(
-            NotificationRepository(session),
-            NotificationPreferenceRepository(session),
-        )
+        NotificationRepository(session),
+        NotificationPreferenceRepository(session),
+    )

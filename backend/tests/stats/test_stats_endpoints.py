@@ -71,9 +71,7 @@ async def test_stats_endpoint_aggregates_data(
     await session.commit()
 
     force_authenticate(organizer)
-    response = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/stats"
-    )
+    response = await api_client.get(f"/api/hackathons/{hackathon.public_id}/stats")
     assert response.status_code == 200
     body = response.json()
     assert body["registrations"]["total"] == 1
@@ -107,8 +105,6 @@ async def test_stats_endpoint_forbidden_for_participant(
     await session.commit()
 
     force_authenticate(participant)
-    response = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/stats"
-    )
+    response = await api_client.get(f"/api/hackathons/{hackathon.public_id}/stats")
     assert response.status_code == 403
     assert response.json()["error_code"] == "STATS_PERMISSION_DENIED"

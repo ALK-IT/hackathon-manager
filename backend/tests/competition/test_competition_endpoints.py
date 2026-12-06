@@ -604,9 +604,7 @@ async def test_community_voting_flow(
         f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}",
         json={
             "voting_enabled": True,
-            "submission_deadline": (
-                datetime.now(UTC) - timedelta(minutes=1)
-            ).isoformat(),
+            "submission_deadline": (datetime.now(UTC) - timedelta(minutes=1)).isoformat(),
         },
     )
     assert closed.status_code == 200

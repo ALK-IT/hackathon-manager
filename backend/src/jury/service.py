@@ -161,9 +161,7 @@ class JuryService:
         hackathon_public_id: uuid.UUID,
         current_user: User,
     ) -> Hackathon:
-        hackathon = await self.hackathon_repository.get_active_by_public_id(
-            hackathon_public_id
-        )
+        hackathon = await self.hackathon_repository.get_active_by_public_id(hackathon_public_id)
         if hackathon is None:
             raise HackathonNotFoundError()
         if not can_manage_hackathon(hackathon, current_user):

@@ -202,9 +202,7 @@ async def test_schedule_ics_export(
     )
     assert created.status_code == 201
 
-    response = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/schedule/schedule.ics"
-    )
+    response = await api_client.get(f"/api/hackathons/{hackathon.public_id}/schedule/schedule.ics")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/calendar")
     body = response.text
@@ -254,9 +252,7 @@ async def test_schedule_signup_flow_with_capacity(
     item_id = created.json()["public_id"]
 
     force_authenticate(participant)
-    listed = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/schedule"
-    )
+    listed = await api_client.get(f"/api/hackathons/{hackathon.public_id}/schedule")
     assert listed.json()[0]["signups_count"] == 0
 
     signed_up = await api_client.post(
@@ -271,15 +267,11 @@ async def test_schedule_signup_flow_with_capacity(
     assert duplicate.json()["error_code"] == "SCHEDULE_ALREADY_SIGNED_UP"
 
     force_authenticate(other)
-    full = await api_client.post(
-        f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signup"
-    )
+    full = await api_client.post(f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signup")
     assert full.status_code == 409
     assert full.json()["error_code"] == "SCHEDULE_ITEM_FULL"
 
-    listed = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/schedule"
-    )
+    listed = await api_client.get(f"/api/hackathons/{hackathon.public_id}/schedule")
     assert listed.json()[0]["signups_count"] == 1
 
     force_authenticate(participant)

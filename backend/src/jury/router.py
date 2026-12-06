@@ -96,9 +96,7 @@ async def list_my_categories(
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[JuryService, Depends(get_jury_service)],
 ) -> list[CompetitionCategoryResponse]:
-    hackathon = await service.hackathon_repository.get_active_by_public_id(
-        hackathon_public_id
-    )
+    hackathon = await service.hackathon_repository.get_active_by_public_id(hackathon_public_id)
     if hackathon is None:
         raise HackathonNotFoundError()
     juror = await service.repository.get_juror_by_user(hackathon.id, current_user.id)

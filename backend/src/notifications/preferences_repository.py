@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,9 +10,7 @@ class NotificationPreferenceRepository:
 
     async def list_for_user(self, user_id: int) -> list[NotificationPreference]:
         result = await self.session.scalars(
-            select(NotificationPreference).where(
-                NotificationPreference.user_id == user_id
-            )
+            select(NotificationPreference).where(NotificationPreference.user_id == user_id)
         )
         return list(result.all())
 

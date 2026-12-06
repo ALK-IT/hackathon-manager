@@ -363,7 +363,6 @@ class CompetitionService:
             raise CompetitionCategoryPermissionDeniedError()
         return await self.repository.category_leaderboard(category.id)
 
-
     async def cast_vote(
         self,
         hackathon_public_id: uuid.UUID,

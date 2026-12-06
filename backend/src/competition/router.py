@@ -37,10 +37,7 @@ async def list_categories(
 ) -> list[CompetitionCategoryResponse]:
     categories = await service.list_categories(hackathon_public_id, current_user)
     lang = normalize_language(accept_language or current_user.language)
-    return [
-        CompetitionCategoryResponse.from_category(category, lang)
-        for category in categories
-    ]
+    return [CompetitionCategoryResponse.from_category(category, lang) for category in categories]
 
 
 @router.post("", response_model=CompetitionCategoryResponse, status_code=status.HTTP_201_CREATED)

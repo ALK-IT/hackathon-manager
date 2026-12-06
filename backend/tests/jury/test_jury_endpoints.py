@@ -99,9 +99,7 @@ async def test_manager_adds_juror_assigns_category_and_juror_evaluates(
             "name": "AI Track",
             "description": "AI.",
             "criteria": [{"name": "Innovation", "max_points": 10}],
-            "submission_deadline": (
-                datetime.now(UTC) + timedelta(hours=12)
-            ).isoformat(),
+            "submission_deadline": (datetime.now(UTC) + timedelta(hours=12)).isoformat(),
         },
     )
     assert category.status_code == 201
@@ -112,7 +110,6 @@ async def test_manager_adds_juror_assigns_category_and_juror_evaluates(
         json={"email": juror_user.email},
     )
     assert juror_created.status_code == 201
-
 
     notifications = list(
         await session.scalars(
@@ -149,11 +146,7 @@ async def test_manager_adds_juror_assigns_category_and_juror_evaluates(
     force_authenticate(admin)
     closed = await api_client.patch(
         f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}",
-        json={
-            "submission_deadline": (
-                datetime.now(UTC) - timedelta(minutes=1)
-            ).isoformat()
-        },
+        json={"submission_deadline": (datetime.now(UTC) - timedelta(minutes=1)).isoformat()},
     )
     assert closed.status_code == 200
 
@@ -206,9 +199,7 @@ async def test_unassigned_juror_and_stranger_cannot_evaluate(
             "name": "Design",
             "description": "Design.",
             "criteria": [{"name": "Design", "max_points": 10}],
-            "submission_deadline": (
-                datetime.now(UTC) + timedelta(hours=12)
-            ).isoformat(),
+            "submission_deadline": (datetime.now(UTC) + timedelta(hours=12)).isoformat(),
         },
     )
     category_id = category.json()["public_id"]

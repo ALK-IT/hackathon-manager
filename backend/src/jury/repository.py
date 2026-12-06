@@ -24,9 +24,7 @@ class JuryRepository:
             .where(HackathonJuror.hackathon_id == hackathon_id)
             .options(
                 selectinload(HackathonJuror.user),
-                selectinload(HackathonJuror.assignments).selectinload(
-                    JurorAssignment.category
-                ),
+                selectinload(HackathonJuror.assignments).selectinload(JurorAssignment.category),
             )
             .order_by(HackathonJuror.id)
         )
@@ -47,9 +45,7 @@ class JuryRepository:
             )
             .options(
                 selectinload(HackathonJuror.user),
-                selectinload(HackathonJuror.assignments).selectinload(
-                    JurorAssignment.category
-                ),
+                selectinload(HackathonJuror.assignments).selectinload(JurorAssignment.category),
             )
         )
         return result.unique().one_or_none()

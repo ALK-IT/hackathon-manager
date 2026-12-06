@@ -39,9 +39,9 @@ def get_registration_service(
         TaskRepository(session),
         RegistrationStatusChangedHandler(
             NotificationService(
-            NotificationRepository(session),
-            NotificationPreferenceRepository(session),
-        ),
+                NotificationRepository(session),
+                NotificationPreferenceRepository(session),
+            ),
             email_service,
         ),
     )

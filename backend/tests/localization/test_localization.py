@@ -91,9 +91,7 @@ async def test_articles_localized_with_fallback(
     article_id = created.json()["public_id"]
 
     force_authenticate(participant_pl)
-    pl = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/articles/{article_id}"
-    )
+    pl = await api_client.get(f"/api/hackathons/{hackathon.public_id}/articles/{article_id}")
     assert pl.json()["title"] == "Witajcie"
     assert pl.json()["content"] == "Treść polska"
 
@@ -127,9 +125,7 @@ async def test_category_and_schedule_fallback_to_base(
         json={
             "name": "Kategoria",
             "description": "Opis",
-            "submission_deadline": (
-                datetime.now(UTC) + timedelta(hours=12)
-            ).isoformat(),
+            "submission_deadline": (datetime.now(UTC) + timedelta(hours=12)).isoformat(),
         },
     )
     assert category.status_code == 201

@@ -63,10 +63,7 @@ class ScheduleRepository:
     async def refresh_updated_at(self, instance: ScheduleItem) -> None:
         await self.session.refresh(instance, attribute_names=["updated_at"])
 
-
-    async def count_signups_by_hackathon_id(
-        self, hackathon_id: int
-    ) -> dict[int, int]:
+    async def count_signups_by_hackathon_id(self, hackathon_id: int) -> dict[int, int]:
         result = await self.session.execute(
             select(ScheduleSignup.item_id, func.count(ScheduleSignup.id))
             .join(ScheduleSignup.item)
@@ -75,9 +72,7 @@ class ScheduleRepository:
         )
         return {item_id: count for item_id, count in result.all()}
 
-    async def get_signup(
-        self, item_id: int, user_id: int
-    ) -> ScheduleSignup | None:
+    async def get_signup(self, item_id: int, user_id: int) -> ScheduleSignup | None:
         result = await self.session.scalars(
             select(ScheduleSignup).where(
                 ScheduleSignup.item_id == item_id,
@@ -88,9 +83,7 @@ class ScheduleRepository:
 
     async def count_signups(self, item_id: int) -> int:
         result = await self.session.scalar(
-            select(func.count(ScheduleSignup.id)).where(
-                ScheduleSignup.item_id == item_id
-            )
+            select(func.count(ScheduleSignup.id)).where(ScheduleSignup.item_id == item_id)
         )
         return int(result or 0)
 
@@ -103,9 +96,7 @@ class ScheduleRepository:
         await self.session.delete(signup)
         await self.session.flush()
 
-    async def list_signups_with_users(
-        self, item_id: int
-    ) -> list[ScheduleSignup]:
+    async def list_signups_with_users(self, item_id: int) -> list[ScheduleSignup]:
         from sqlalchemy.orm import selectinload
 
         result = await self.session.scalars(

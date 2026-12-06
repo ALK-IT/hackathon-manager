@@ -51,17 +51,13 @@ class StatsService:
         return stats
 
     async def _build_stats(self, hackathon: Hackathon) -> HackathonStatsResponse:
-        registration_counts = await self.repository.registration_status_counts(
-            hackathon.id
-        )
+        registration_counts = await self.repository.registration_status_counts(hackathon.id)
         daily = await self.repository.registration_daily_counts(hackathon.id)
         checked_in, accepted = await self.repository.attendance_counts(hackathon.id)
         team_sizes = await self.repository.team_member_counts(hackathon.id)
         category_rows = await self.repository.competition_category_stats(hackathon.id)
         task_rows = await self.repository.task_stats(hackathon.id)
-        items_total, items_assigned = await self.repository.resource_item_counts(
-            hackathon.id
-        )
+        items_total, items_assigned = await self.repository.resource_item_counts(hackathon.id)
         average_size = sum(team_sizes) / len(team_sizes) if team_sizes else 0.0
         return HackathonStatsResponse(
             registrations=RegistrationStats(
@@ -75,21 +71,15 @@ class StatsService:
             attendance=AttendanceStats(
                 checked_in=checked_in,
                 accepted=accepted,
-                checked_in_percentage=(
-                    round(checked_in / accepted * 100, 1) if accepted else 0.0
-                ),
+                checked_in_percentage=(round(checked_in / accepted * 100, 1) if accepted else 0.0),
             ),
             teams=TeamStats(
                 total=len(team_sizes),
                 full=sum(1 for size in team_sizes if size >= hackathon.max_team_size),
-                with_free_seats=sum(
-                    1 for size in team_sizes if size < hackathon.max_team_size
-                ),
+                with_free_seats=sum(1 for size in team_sizes if size < hackathon.max_team_size),
                 average_size=round(average_size, 2),
             ),
-            competition_categories=[
-                CompetitionCategoryStats(**row) for row in category_rows
-            ],
+            competition_categories=[CompetitionCategoryStats(**row) for row in category_rows],
             tasks=[TaskStats(**row) for row in task_rows],
             resources=ResourceStats(
                 items_total=items_total,

@@ -17,18 +17,16 @@ class StatsRepository:
 
     async def registration_status_counts(self, hackathon_id: int) -> dict[str, int]:
         result = await self.session.execute(
-            select(Registration.status, func.count(Registration.id)).where(
-                Registration.hackathon_id == hackathon_id
-            ).group_by(Registration.status)
+            select(Registration.status, func.count(Registration.id))
+            .where(Registration.hackathon_id == hackathon_id)
+            .group_by(Registration.status)
         )
         counts = {status.value: 0 for status in RegistrationStatus}
         for status, count in result.all():
             counts[status.value] = count
         return counts
 
-    async def registration_daily_counts(
-        self, hackathon_id: int
-    ) -> list[dict[str, object]]:
+    async def registration_daily_counts(self, hackathon_id: int) -> list[dict[str, object]]:
         today = datetime.now(UTC).date()
         window_start = today - timedelta(days=14)
         window_end = today + timedelta(days=14)
@@ -36,16 +34,15 @@ class StatsRepository:
             select(
                 func.date(Registration.status_changed_at),
                 func.count(Registration.id),
-            ).where(
+            )
+            .where(
                 Registration.hackathon_id == hackathon_id,
                 func.date(Registration.status_changed_at) >= window_start,
                 func.date(Registration.status_changed_at) <= window_end,
-            ).group_by(func.date(Registration.status_changed_at))
+            )
+            .group_by(func.date(Registration.status_changed_at))
         )
-        return [
-            {"date": day.isoformat(), "count": count}
-            for day, count in result.all()
-        ]
+        return [{"date": day.isoformat(), "count": count} for day, count in result.all()]
 
     async def attendance_counts(self, hackathon_id: int) -> tuple[int, int]:
         accepted = await self.session.scalar(
@@ -81,9 +78,7 @@ class StatsRepository:
         )
         return [count for _, count in result.all()]
 
-    async def competition_category_stats(
-        self, hackathon_id: int
-    ) -> list[dict[str, object]]:
+    async def competition_category_stats(self, hackathon_id: int) -> list[dict[str, object]]:
         entries = (
             select(
                 CompetitionEntry.category_id,

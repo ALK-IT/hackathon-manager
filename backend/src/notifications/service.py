@@ -111,9 +111,7 @@ class NotificationService:
         item_title: str,
     ) -> list[Notification]:
         """Stage schedule notifications in the caller's transaction."""
-        user_ids = await self._filter_allowed(
-            user_ids, SCHEDULE_ITEM_ADDED_KIND, "in_app"
-        )
+        user_ids = await self._filter_allowed(user_ids, SCHEDULE_ITEM_ADDED_KIND, "in_app")
         notifications = [
             Notification(
                 user_id=user_id,
@@ -127,7 +125,6 @@ class NotificationService:
         self.repository.add_all(notifications)
         return notifications
 
-
     async def _allows(self, user_id: int, kind: str, channel: str) -> bool:
         if self.preference_repository is None:
             return True
@@ -136,9 +133,7 @@ class NotificationService:
         )
         return user_id in allowed
 
-    async def _filter_allowed(
-        self, user_ids: list[int], kind: str, channel: str
-    ) -> list[int]:
+    async def _filter_allowed(self, user_ids: list[int], kind: str, channel: str) -> list[int]:
         if self.preference_repository is None or not user_ids:
             return user_ids
         return await self.preference_repository.filter_allowed_user_ids(

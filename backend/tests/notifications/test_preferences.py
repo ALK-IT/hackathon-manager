@@ -13,6 +13,7 @@ from src.registration.models import Registration, RegistrationStatus
 
 ForceAuthenticate = Callable[[User | None], None]
 
+
 async def create_user(
     session: AsyncSession,
     email: str,
@@ -52,8 +53,6 @@ async def create_hackathon(session: AsyncSession, organizer: User) -> Hackathon:
     session.add(hackathon)
     await session.flush()
     return hackathon
-
-
 
 
 def test_preference_routes_are_registered():

@@ -38,10 +38,7 @@ def upgrade() -> None:
             ),
         )
         op.execute(
-            text(
-                f"UPDATE {table} "
-                f"SET {i18n} = jsonb_build_object('pl', {base}, 'en', {base})"
-            )
+            text(f"UPDATE {table} " f"SET {i18n} = jsonb_build_object('pl', {base}, 'en', {base})")
         )
 
 

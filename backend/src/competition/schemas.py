@@ -94,9 +94,7 @@ class CompetitionCategoryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     @classmethod
-    def from_category(
-        cls, category, lang: str = "pl"
-    ) -> "CompetitionCategoryResponse":
+    def from_category(cls, category, lang: str = "pl") -> "CompetitionCategoryResponse":
         data = {
             c: getattr(category, c)
             for c in (
@@ -118,7 +116,6 @@ class CompetitionCategoryResponse(BaseModel):
         data["name_en"] = category.name_i18n.get("en")
         data["description_en"] = category.description_i18n.get("en")
         return cls(**data)
-
 
     public_id: uuid.UUID
     name: str

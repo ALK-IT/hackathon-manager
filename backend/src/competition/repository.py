@@ -157,9 +157,7 @@ class CompetitionRepository:
         )
         return result.one_or_none()
 
-    async def get_vote_for_update(
-        self, category_id: int, user_id: int
-    ) -> CompetitionVote | None:
+    async def get_vote_for_update(self, category_id: int, user_id: int) -> CompetitionVote | None:
         result = await self.session.scalars(
             select(CompetitionVote)
             .where(
@@ -174,9 +172,7 @@ class CompetitionRepository:
         )
         return result.unique().one_or_none()
 
-    async def get_entry_by_public_id(
-        self, entry_public_id: uuid.UUID
-    ) -> CompetitionEntry | None:
+    async def get_entry_by_public_id(self, entry_public_id: uuid.UUID) -> CompetitionEntry | None:
         result = await self.session.scalars(
             select(CompetitionEntry)
             .where(CompetitionEntry.public_id == entry_public_id)

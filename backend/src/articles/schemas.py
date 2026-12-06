@@ -72,9 +72,7 @@ class ArticleWithAuthorResponse(ArticleResponse):
     author: ArticleAuthorResponse | None
 
     @classmethod
-    def from_article(
-        cls, article: Article, lang: str = "pl"
-    ) -> "ArticleWithAuthorResponse":
+    def from_article(cls, article: Article, lang: str = "pl") -> "ArticleWithAuthorResponse":
         return cls(
             public_id=article.public_id,
             title=resolve_localized(article.title_i18n, article.title, lang),

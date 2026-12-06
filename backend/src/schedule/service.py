@@ -173,7 +173,6 @@ class ScheduleService:
             raise ScheduleItemNotFoundError()
         return item
 
-
     async def build_ics(self, hackathon_public_id: uuid.UUID) -> str:
         hackathon = await self._get_hackathon(hackathon_public_id)
         items = await self.repository.list_by_hackathon_id(hackathon.id)
@@ -190,8 +189,7 @@ class ScheduleService:
                 [
                     "BEGIN:VEVENT",
                     f"UID:{item.public_id}@hackathon-manager",
-                    "DTSTAMP:"
-                    + item.created_at.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ"),
+                    "DTSTAMP:" + item.created_at.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ"),
                     "DTSTART:" + item.starts_at.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ"),
                     "DTEND:" + item.ends_at.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ"),
                     f"SUMMARY:{_escape_ics(item.title)}",
@@ -262,9 +260,6 @@ class ScheduleService:
 
 def _escape_ics(value: str) -> str:
     escaped = (
-        value.replace("\\", "\\\\")
-        .replace(";", "\\;")
-        .replace(",", "\\,")
-        .replace("\n", "\\n")
+        value.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
     )
     return escaped

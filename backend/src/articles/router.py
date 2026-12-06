@@ -26,13 +26,8 @@ async def list_articles(
     accept_language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ) -> list[ArticleWithAuthorResponse]:
     articles = await service.list_articles(hackathon_public_id, current_user)
-    lang = normalize_language(
-        accept_language or getattr(current_user, "language", None)
-    )
-    return [
-        ArticleWithAuthorResponse.from_article(article, lang)
-        for article in articles
-    ]
+    lang = normalize_language(accept_language or getattr(current_user, "language", None))
+    return [ArticleWithAuthorResponse.from_article(article, lang) for article in articles]
 
 
 @router.post("", response_model=ArticleResponse, status_code=status.HTTP_201_CREATED)
@@ -54,9 +49,7 @@ async def get_article(
     accept_language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ) -> ArticleWithAuthorResponse:
     article = await service.get_article(hackathon_public_id, article_public_id, current_user)
-    lang = normalize_language(
-        accept_language or getattr(current_user, "language", None)
-    )
+    lang = normalize_language(accept_language or getattr(current_user, "language", None))
     return ArticleWithAuthorResponse.from_article(article, lang)
 
 

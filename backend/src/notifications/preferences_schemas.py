@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.notifications.preferences_models import NotificationPreference
@@ -69,9 +68,7 @@ class NotificationPreferencesResponse(BaseModel):
             preference = by_kind.get(kind)
             if preference is None:
                 in_app, email = DEFAULT_PREFERENCES[kind]
-                items.append(
-                    NotificationPreferenceResponse(kind=kind, in_app=in_app, email=email)
-                )
+                items.append(NotificationPreferenceResponse(kind=kind, in_app=in_app, email=email))
             else:
                 items.append(
                     NotificationPreferenceResponse(
