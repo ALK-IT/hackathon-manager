@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Alert, Button, Card, Countdown } from '../../../components/ui'
+import { Alert, Button, Card, CardContent, CardHeader, CardTitle, Countdown } from '../../../components/ui'
 import { getTranslations } from '../../../i18n/useTranslation'
 import type { Language } from '../../auth'
 import { WithdrawRegistrationButton } from '../../registration/components/WithdrawRegistrationButton'
@@ -70,19 +70,23 @@ export function HackathonListItem({
 
   return (
     <li>
-      <Card>
-        <div>
-        <h3>
-          <Link to={`/hackathons/${hackathon.public_id}`}>{hackathon.name}</Link>
-        </h3>
-        <p>
+      <Card className="transition-shadow hover:shadow-md">
+        <CardHeader>
+          <CardTitle>
+            <h3>
+              <Link className="hover:underline" to={`/hackathons/${hackathon.public_id}`}>{hackathon.name}</Link>
+            </h3>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-3">
+        <p className="text-sm text-muted-foreground">
           {new Date(hackathon.start_date).toLocaleDateString(language === 'pl' ? 'pl-PL' : 'en-US')} –{' '}
           {new Date(hackathon.end_date).toLocaleDateString(language === 'pl' ? 'pl-PL' : 'en-US')}
         </p>
         <Countdown startDate={hackathon.start_date} endDate={hackathon.end_date} language={language} />
-        <p>{t.registrationLabel}: {hackathon.registration_open ? t.registrationOpen : t.registrationClosed}</p>
+        <p className="text-sm text-muted-foreground">{t.registrationLabel}: {hackathon.registration_open ? t.registrationOpen : t.registrationClosed}</p>
         {hackathon.my_registration_status && (
-          <p>
+          <p className="text-sm text-muted-foreground">
             {t.applicationStatus}:{' '}
             {registrationStatusLabels[hackathon.my_registration_status]}
           </p>
@@ -152,7 +156,7 @@ export function HackathonListItem({
               : (language === 'en' ? 'Delete hackathon' : 'Usuń hackathon')}
           </Button>
         )}
-        </div>
+        </CardContent>
       </Card>
     </li>
   )

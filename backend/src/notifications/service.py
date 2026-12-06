@@ -6,6 +6,7 @@ from src.notifications.models import Notification
 from src.notifications.repository import NotificationRepository
 
 STATUS_CHANGED_KIND = "registration_status_changed"
+ARTICLE_PUBLISHED_KIND = "article_published"
 
 
 class NotificationService:
@@ -41,6 +42,31 @@ class NotificationService:
         )
         self.repository.add(notification)
         return notification
+
+    async def notify_article_published(
+        self,
+        *,
+        user_ids: list[int],
+        hackathon_name: str,
+        hackathon_public_id: uuid.UUID,
+        article_public_id: uuid.UUID,
+        article_title: str,
+    ) -> list[Notification]:
+        """Stage article notifications in the caller's transaction."""
+        notifications = [
+            Notification(
+                user_id=user_id,
+                kind=ARTICLE_PUBLISHED_KIND,
+                title=article_title[:255],
+                message=f"Nowy wpis w hackathonie {hackathon_name}: {article_title}",
+                target_url=(
+                    f"/hackathons/{hackathon_public_id}?article={article_public_id}"
+                ),
+            )
+            for user_id in user_ids
+        ]
+        self.repository.add_all(notifications)
+        return notifications
 
     async def list_for_user(
         self,

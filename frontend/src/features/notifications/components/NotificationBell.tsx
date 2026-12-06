@@ -97,47 +97,65 @@ export function NotificationBell() {
   }
 
   return (
-    <div className="notification-center">
+    <div className="relative">
       <button
-        className="notification-bell"
+        className="relative grid size-10 place-items-center rounded-full border border-border bg-card p-0 text-lg transition-colors hover:border-primary/40 hover:bg-accent"
         type="button"
         aria-label={`Powiadomienia, nieprzeczytane: ${unreadCount}`}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
       >
         <span aria-hidden="true">🔔</span>
-        {unreadCount > 0 && <span className="notification-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+        {unreadCount > 0 && (
+          <span className="absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-card bg-destructive px-[3px] text-[10px] font-extrabold text-destructive-foreground">
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
       </button>
 
       {isOpen && (
-        <section className="notification-panel" aria-label="Powiadomienia">
-          <div className="notification-panel-header">
-            <h2>Powiadomienia</h2>
+        <section
+          className="absolute right-0 top-[calc(100%+10px)] z-20 box-border max-h-[min(520px,calc(100vh-100px))] w-[min(390px,calc(100vw-32px))] overflow-auto rounded-xl border border-border bg-card shadow-xl"
+          aria-label="Powiadomienia"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+            <h2 className="text-sm font-semibold">Powiadomienia</h2>
             {unreadCount > 0 && (
               <Button type="button" variant="ghost" onClick={() => void markAllRead()}>
                 Oznacz wszystkie
               </Button>
             )}
           </div>
-          {isLoading && <div className="notification-state"><Spinner /> Pobieranie…</div>}
-          {error && <p className="notification-error" role="alert">{error}</p>}
-          {!isLoading && notifications.length === 0 && (
-            <p className="notification-state">Nie masz jeszcze powiadomień.</p>
+          {isLoading && (
+            <div className="flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground">
+              <Spinner /> Pobieranie…
+            </div>
           )}
-          <div className="notification-list">
+          {error && (
+            <p className="px-4 py-3 text-sm text-destructive" role="alert">{error}</p>
+          )}
+          {!isLoading && notifications.length === 0 && (
+            <p className="px-4 py-6 text-sm text-muted-foreground">Nie masz jeszcze powiadomień.</p>
+          )}
+          <div>
             {notifications.map((notification) => (
               <button
-                className={`notification-item${notification.read_at ? '' : ' notification-item--unread'}`}
+                className={`grid w-full gap-1.5 border-b border-border bg-card px-4 py-4 text-left leading-snug transition-colors hover:bg-accent${notification.read_at ? '' : ' bg-primary/5'}`}
                 type="button"
                 key={notification.public_id}
                 onClick={() => void openNotification(notification)}
               >
-                <span className="notification-item-heading">
-                  <strong>{notification.title}</strong>
-                  {!notification.read_at && <span className="notification-unread-dot" aria-label="Nieprzeczytane" />}
+                <span className="flex items-center justify-between gap-2">
+                  <strong className="text-sm">{notification.title}</strong>
+                  {!notification.read_at && (
+                    <span
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-primary"
+                      aria-label="Nieprzeczytane"
+                    />
+                  )}
                 </span>
-                <span>{notification.message}</span>
-                <time dateTime={notification.created_at}>
+                <span className="text-sm text-muted-foreground">{notification.message}</span>
+                <time className="text-xs text-muted-foreground" dateTime={notification.created_at}>
                   {dateFormatter.format(new Date(notification.created_at))}
                 </time>
               </button>

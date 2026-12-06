@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Alert, Button } from '../../../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { getRegisterErrorMessage } from '../utils/authMessages'
@@ -16,6 +16,7 @@ export function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [termsAccepted, setTermsAccepted] = useState(false)
   const [errors, setErrors] = useState<RegisterErrors>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -23,6 +24,7 @@ export function RegisterPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const validationErrors = validateRegister(name, email, password, confirmPassword, language)
+    if (!termsAccepted) validationErrors.terms = t.termsAcceptRequired
     setErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) return
 
@@ -46,7 +48,7 @@ export function RegisterPage() {
       footerLinkTo="/login"
     >
       {submitError && <Alert variant="error">{submitError}</Alert>}
-      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+      <form className="grid gap-4" onSubmit={handleSubmit} noValidate>
         <FormField
           id="register-name"
           label={t.username}
@@ -82,7 +84,32 @@ export function RegisterPage() {
           error={errors.confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}
         />
-        <Button type="submit" disabled={isSubmitting}>
+        <div className="grid gap-2 text-left">
+          <div className="flex items-start gap-2">
+            <input
+              id="register-terms"
+              type="checkbox"
+              required
+              aria-invalid={Boolean(errors.terms)}
+              aria-describedby={errors.terms ? 'register-terms-error' : undefined}
+              checked={termsAccepted}
+              onChange={(event) => setTermsAccepted(event.target.checked)}
+              className="mt-1 size-4 shrink-0 cursor-pointer accent-[var(--primary)]"
+            />
+            <label htmlFor="register-terms" className="text-sm leading-snug">
+              {t.termsAccept}{' '}
+              <Link to="/terms" className="font-semibold text-primary underline-offset-4 hover:underline">
+                {t.termsTitle}
+              </Link>
+            </label>
+          </div>
+          {errors.terms && (
+            <span id="register-terms-error" className="text-sm text-destructive">
+              {errors.terms}
+            </span>
+          )}
+        </div>
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? t.creatingAccount : t.createAccount}
         </Button>
       </form>

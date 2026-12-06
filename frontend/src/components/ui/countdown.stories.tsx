@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { Countdown } from './Countdown'
+import { Countdown } from './countdown'
 
 const meta: Meta<typeof Countdown> = {
   title: 'Design System/Countdown',

@@ -1,6 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Alert, Button, Card, Spinner } from '../../../components/ui'
+import {
+  Alert,
+  Button,
+  Card,
+  Label,
+  Spinner,
+  Textarea,
+} from '../../../components/ui'
 import { FormField } from '../../auth/components/FormField'
 import { useTranslation } from '../../../i18n/useTranslation'
 import {
@@ -132,15 +139,15 @@ export function RegistrationEntryPage() {
   }
 
   return (
-    <main className="app-page">
-      <Card className="registration-entry-card">
-        <h1>{t.hackathonRegistration}</h1>
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <Card className="grid gap-6 p-6 sm:p-8">
+        <h1 className="text-2xl font-semibold tracking-tight">{t.hackathonRegistration}</h1>
 
         {isLoading && <Spinner label={t.loadingForm} />}
         {loadError && <Alert variant="error">{loadError}</Alert>}
 
         {registration && (
-          <div className="state-stack">
+          <div className="grid gap-4">
             <Alert>
               {isExistingRegistration
                 ? t.existingApplication
@@ -173,23 +180,23 @@ export function RegistrationEntryPage() {
         )}
 
         {!isLoading && !loadError && !registration && (
-          <form className="auth-form" onSubmit={handleSubmit} noValidate>
-            <section className="registration-questions" aria-labelledby="questions-heading">
-              <h2 id="questions-heading">{t.questions}</h2>
+          <form className="grid gap-6" onSubmit={handleSubmit} noValidate>
+            <section className="grid gap-4" aria-labelledby="questions-heading">
+              <h2 id="questions-heading" className="text-lg font-semibold">{t.questions}</h2>
               {questions.length === 0 && (
-                <p>{t.noExtraQuestions}</p>
+                <p className="text-sm text-muted-foreground">{t.noExtraQuestions}</p>
               )}
               {questions.map((question) => {
                 const fieldId = `question-${question.public_id}`
                 const error = errors.answers[question.public_id]
                 const errorId = `${fieldId}-error`
                 return (
-                  <div className="form-field" key={question.public_id}>
-                    <label htmlFor={fieldId}>
+                  <div className="grid gap-2" key={question.public_id}>
+                    <Label htmlFor={fieldId}>
                       {question.content}
                       {!question.is_required && ` (${t.optional})`}
-                    </label>
-                    <textarea
+                    </Label>
+                    <Textarea
                       id={fieldId}
                       rows={4}
                       maxLength={5000}
@@ -205,7 +212,7 @@ export function RegistrationEntryPage() {
                       }
                     />
                     {error && (
-                      <span id={errorId} className="field-error">
+                      <span id={errorId} className="text-sm text-destructive">
                         {error}
                       </span>
                     )}
@@ -214,9 +221,9 @@ export function RegistrationEntryPage() {
               })}
             </section>
 
-            <fieldset className="team-options">
-              <legend>{t.team}</legend>
-              <label>
+            <fieldset className="grid gap-3">
+              <legend className="text-lg font-semibold">{t.team}</legend>
+              <label className="flex items-center gap-2 text-sm">
                 <input
                   type="radio"
                   name="team-mode"
@@ -226,7 +233,7 @@ export function RegistrationEntryPage() {
                 />
                 {t.noTeamOption}
               </label>
-              <label>
+              <label className="flex items-center gap-2 text-sm">
                 <input
                   type="radio"
                   name="team-mode"
@@ -236,7 +243,7 @@ export function RegistrationEntryPage() {
                 />
                 {t.createTeam}
               </label>
-              <label>
+              <label className="flex items-center gap-2 text-sm">
                 <input
                   type="radio"
                   name="team-mode"
@@ -275,7 +282,7 @@ export function RegistrationEntryPage() {
 
             {submitError && <Alert variant="error">{submitError}</Alert>}
 
-            <div className="form-actions">
+            <div className="flex flex-wrap items-center gap-3">
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? t.sending : t.submitApplication}
               </Button>

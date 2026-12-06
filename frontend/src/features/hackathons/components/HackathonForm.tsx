@@ -74,7 +74,7 @@ export function HackathonForm({
   }
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit} noValidate>
+    <form className="grid gap-4" onSubmit={handleSubmit} noValidate>
       <FormField
         id="hackathon-name"
         label={t.name}
@@ -110,7 +110,8 @@ export function HackathonForm({
         required
         onChange={(event) => updateValue('endDate', event.target.value)}
       />
-      <div className="registration-opening-field">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
         <FormField
           id="registration-opens-at"
           label={t.registrationOpens}
@@ -120,6 +121,7 @@ export function HackathonForm({
           required
           onChange={(event) => updateValue('registrationOpensAt', event.target.value)}
         />
+        </div>
         <Button
           type="button"
           variant="ghost"
@@ -161,7 +163,7 @@ export function HackathonForm({
         onChange={(event) => updateValue('maxTeamSize', event.target.value)}
       />
       {children}
-      <div className="form-actions">
+      <div className="flex flex-wrap gap-3 pt-2">
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? submittingLabel : submitLabel}
         </Button>

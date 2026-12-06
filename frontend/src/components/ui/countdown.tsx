@@ -1,6 +1,6 @@
 import { useEffect, useState, type HTMLAttributes } from 'react'
-import { colors, radius, spacing, typography } from './tokens'
-import type { Language } from '../../features/auth'
+import type { Language } from '@/features/auth'
+import { cn } from '@/lib/utils'
 
 export interface CountdownProps extends HTMLAttributes<HTMLElement> {
   startDate?: string | null
@@ -47,7 +47,7 @@ function getRemainingTime(target: number, now: number): RemainingTime {
   }
 }
 
-export function Countdown({ startDate, endDate, language = 'pl', style, ...props }: CountdownProps) {
+export function Countdown({ startDate, endDate, language = 'pl', className, ...props }: CountdownProps) {
   const [now, setNow] = useState(() => Date.now())
   const startTimestamp = parseTimestamp(startDate)
   const endTimestamp = parseTimestamp(endDate)
@@ -74,11 +74,7 @@ export function Countdown({ startDate, endDate, language = 'pl', style, ...props
       <section
         {...props}
         aria-label={language === 'pl' ? 'Odliczanie czasu hackathonu' : 'Hackathon countdown'}
-        style={{
-          color: colors.textMuted,
-          fontFamily: typography.fontFamily,
-          ...style,
-        }}
+        className={cn('text-muted-foreground', className)}
       >
         {language === 'pl' ? 'Hackathon zakończony' : 'Hackathon ended'}
       </section>
@@ -124,34 +120,22 @@ export function Countdown({ startDate, endDate, language = 'pl', style, ...props
     <section
       {...props}
       aria-label={language === 'pl' ? 'Odliczanie czasu hackathonu' : 'Hackathon countdown'}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: spacing.sm,
-        fontFamily: typography.fontFamily,
-        ...style,
-      }}
+      className={cn('flex flex-col gap-2', className)}
     >
-      <span style={{ color: colors.textMuted }}>{label}</span>
+      <span className="text-muted-foreground">{label}</span>
       <div
         role="timer"
         aria-live="off"
         aria-label={`${label}: ${accessibleRemainingTime}`}
-        style={{ display: 'flex', flexWrap: 'wrap', gap: spacing.sm }}
+        className="flex flex-wrap gap-2"
       >
         {units.map(([key, value, unit]) => (
           <span
             key={key}
-            style={{
-              minWidth: '56px',
-              border: `1px solid ${colors.border}`,
-              borderRadius: radius.md,
-              padding: spacing.sm,
-              textAlign: 'center',
-            }}
+            className="inline-flex min-w-14 flex-col items-center rounded-md border border-border bg-card px-2 py-2 text-center"
           >
-            <strong style={{ display: 'block', fontSize: typography.sizeLg }}>{value}</strong>
-            <span style={{ color: colors.textMuted, fontSize: typography.sizeSm }}>{unit}</span>
+            <strong className="text-xl leading-tight">{value}</strong>
+            <span className="text-sm text-muted-foreground">{unit}</span>
           </span>
         ))}
       </div>

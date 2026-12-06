@@ -20,8 +20,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.models import Base
 
 if TYPE_CHECKING:
+    from src.articles.models import Article
     from src.attendance.models import CheckInSession
     from src.auth.models import User
+    from src.competition.models import CompetitionCategory
     from src.hackathon_tasks.models import HackathonTask
     from src.registration.models import Registration, RegistrationQuestion
     from src.resources.models import Resource
@@ -148,6 +150,14 @@ class Hackathon(Base):
         passive_deletes=True,
     )
     check_in_sessions: Mapped[list["CheckInSession"]] = relationship(
+        back_populates="hackathon",
+        passive_deletes=True,
+    )
+    articles: Mapped[list["Article"]] = relationship(
+        back_populates="hackathon",
+        passive_deletes=True,
+    )
+    competition_categories: Mapped[list["CompetitionCategory"]] = relationship(
         back_populates="hackathon",
         passive_deletes=True,
     )

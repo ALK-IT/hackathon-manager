@@ -59,12 +59,15 @@ export function ResourceSecret({ onReveal }: ResourceSecretProps) {
   }
 
   return (
-    <div className="resource-secret">
-      <div className="resource-secret-row">
-        <code className="resource-secret-value" aria-label="Wartość zasobu">
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <code
+          className="min-w-0 flex-1 break-all rounded-lg border border-border bg-muted/50 p-2.5 font-mono text-sm"
+          aria-label="Wartość zasobu"
+        >
           {isVisible && value !== null ? value : MASKED_VALUE}
         </code>
-        <div className="resource-secret-actions">
+        <div className="flex gap-2">
           <Button
             type="button"
             variant="ghost"
@@ -84,7 +87,7 @@ export function ResourceSecret({ onReveal }: ResourceSecretProps) {
         </div>
       </div>
       {error && <Alert variant="error">{error}</Alert>}
-      {copyMessage && <p role="status">{copyMessage}</p>}
+      {copyMessage && <p className="text-sm text-muted-foreground" role="status">{copyMessage}</p>}
     </div>
   )
 }
