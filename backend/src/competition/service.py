@@ -1,21 +1,28 @@
+import logging
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from src.auth.email import EmailDeliveryError, EmailService
 from src.auth.models import User
 from src.competition.exceptions import (
     CompetitionCategoryNameTakenError,
     CompetitionCategoryNotFoundError,
     CompetitionCategoryPermissionDeniedError,
+    CompetitionEntryNotFoundError,
+    InvalidCriterionScoresError,
     InvalidSubmissionDeadlineError,
     SubmissionDeadlinePassedError,
+    SubmissionNotClosedError,
 )
 from src.competition.models import CompetitionCategory, CompetitionEntry
 from src.competition.repository import CompetitionRepository
 from src.competition.schemas import (
     CompetitionCategoryCreate,
     CompetitionCategoryUpdate,
+    CompetitionEntryEvaluationUpdate,
     CompetitionEntryUpsert,
 )
 from src.hackathon_tasks.exceptions import (
@@ -25,10 +32,13 @@ from src.hackathons.access import can_manage_hackathon
 from src.hackathons.exceptions import HackathonNotFoundError
 from src.hackathons.models import Hackathon
 from src.hackathons.repository import HackathonRepository
+from src.notifications.email_channel import get_email_notifications_enabled
 from src.registration.exceptions import RegistrationNotAcceptedError
 from src.registration.models import Registration, RegistrationStatus
 from src.registration.repository import RegistrationRepository
 from src.teams.repository import TeamRepository
+
+logger = logging.getLogger(__name__)
 
 
 class CompetitionService:
@@ -38,11 +48,13 @@ class CompetitionService:
         hackathon_repository: HackathonRepository,
         registration_repository: RegistrationRepository,
         team_repository: TeamRepository,
+        email_service: EmailService,
     ) -> None:
         self.repository = repository
         self.hackathon_repository = hackathon_repository
         self.registration_repository = registration_repository
         self.team_repository = team_repository
+        self.email_service = email_service
 
     async def list_categories(
         self,
@@ -80,10 +92,35 @@ class CompetitionService:
         try:
             await self.repository.add_category(category)
             await self.repository.commit()
-            return category
         except SQLAlchemyError:
             await self.repository.rollback()
             raise
+        if visible_from <= datetime.now(UTC):
+            await self._send_category_emails(hackathon, category)
+        return category
+
+    async def _send_category_emails(
+        self,
+        hackathon: Hackathon,
+        category: CompetitionCategory,
+    ) -> None:
+        if not get_email_notifications_enabled():
+            return
+        recipients = await self.repository.list_accepted_participant_emails(hackathon.id)
+        for recipient in recipients:
+            try:
+                await self.email_service.send_competition_category_published(
+                    recipient,
+                    hackathon.name,
+                    str(hackathon.public_id),
+                    category.name,
+                )
+            except EmailDeliveryError:
+                logger.warning(
+                    "Competition category email delivery failed",
+                    extra={"category_public_id": str(category.public_id)},
+                    exc_info=True,
+                )
 
     async def update_category(
         self,
@@ -198,6 +235,71 @@ class CompetitionService:
         if entry is None:
             raise CompetitionCategoryNotFoundError()
         return entry
+
+    async def evaluate_entry(
+        self,
+        hackathon_public_id: uuid.UUID,
+        category_public_id: uuid.UUID,
+        entry_public_id: uuid.UUID,
+        data: CompetitionEntryEvaluationUpdate,
+        current_user: User,
+    ) -> CompetitionEntry:
+        await self._get_managed_hackathon(hackathon_public_id, current_user)
+        category = await self._get_category(category_public_id, hackathon_public_id)
+        if datetime.now(UTC) < category.submission_deadline:
+            raise SubmissionNotClosedError()
+        entry = await self.repository.get_entry_for_update(entry_public_id, category.id)
+        if entry is None:
+            raise CompetitionEntryNotFoundError()
+
+        criteria = category.criteria
+        scores = sorted(data.criterion_scores, key=lambda item: item.criterion_index)
+        if criteria:
+            if len(scores) != len(criteria) or [item.criterion_index for item in scores] != list(
+                range(len(criteria))
+            ):
+                raise InvalidCriterionScoresError()
+            for criterion, criterion_score in zip(criteria, scores, strict=True):
+                if criterion_score.points > Decimal(str(criterion["max_points"])):
+                    raise InvalidCriterionScoresError()
+            final_score = sum((item.points for item in scores), Decimal(0))
+        elif data.score is not None:
+            final_score = data.score
+        else:
+            raise InvalidCriterionScoresError()
+
+        try:
+            entry.criterion_scores = [
+                {
+                    "criterion_index": item.criterion_index,
+                    "points": float(item.points),
+                }
+                for item in scores
+            ]
+            entry.score = final_score
+            entry.feedback = data.feedback
+            entry.evaluated_at = datetime.now(UTC)
+            entry.evaluated_by = current_user
+            await self.repository.commit()
+            await self.repository.refresh_updated_at(entry)
+            return entry
+        except SQLAlchemyError:
+            await self.repository.rollback()
+            raise
+
+    async def category_leaderboard(
+        self,
+        hackathon_public_id: uuid.UUID,
+        category_public_id: uuid.UUID,
+        current_user: User,
+    ) -> list[tuple[int, uuid.UUID, str, Decimal]]:
+        hackathon = await self._get_hackathon(hackathon_public_id)
+        category = await self._get_category(category_public_id, hackathon_public_id)
+        if can_manage_hackathon(hackathon, current_user):
+            return await self.repository.category_leaderboard(category.id)
+        if not category.results_visible or datetime.now(UTC) < hackathon.end_date:
+            raise CompetitionCategoryPermissionDeniedError()
+        return await self.repository.category_leaderboard(category.id)
 
     @staticmethod
     def _validate_deadline(submission_deadline: datetime, hackathon: Hackathon) -> None:

@@ -7,6 +7,8 @@ from src.notifications.repository import NotificationRepository
 
 STATUS_CHANGED_KIND = "registration_status_changed"
 ARTICLE_PUBLISHED_KIND = "article_published"
+TEAM_CHANGED_KIND = "team_changed"
+SCHEDULE_ITEM_ADDED_KIND = "schedule_item_added"
 
 
 class NotificationService:
@@ -60,6 +62,50 @@ class NotificationService:
                 title=article_title[:255],
                 message=f"Nowy wpis w hackathonie {hackathon_name}: {article_title}",
                 target_url=(f"/hackathons/{hackathon_public_id}?article={article_public_id}"),
+            )
+            for user_id in user_ids
+        ]
+        self.repository.add_all(notifications)
+        return notifications
+
+    async def notify_team_changed(
+        self,
+        *,
+        user_id: int,
+        hackathon_name: str,
+        hackathon_public_id: uuid.UUID,
+        team_name: str,
+    ) -> Notification:
+        """Stage a team-change notification in the caller's transaction."""
+        notification = Notification(
+            user_id=user_id,
+            kind=TEAM_CHANGED_KIND,
+            title="Zmiana drużyny",
+            message=(
+                f"Organizator przypisał Cię do drużyny „{team_name}” "
+                f"w hackathonie {hackathon_name}."
+            ),
+            target_url=f"/hackathons/{hackathon_public_id}",
+        )
+        self.repository.add(notification)
+        return notification
+
+    async def notify_schedule_item_added(
+        self,
+        *,
+        user_ids: list[int],
+        hackathon_name: str,
+        hackathon_public_id: uuid.UUID,
+        item_title: str,
+    ) -> list[Notification]:
+        """Stage schedule notifications in the caller's transaction."""
+        notifications = [
+            Notification(
+                user_id=user_id,
+                kind=SCHEDULE_ITEM_ADDED_KIND,
+                title=item_title[:255],
+                message=f"Nowy punkt programu w hackathonie {hackathon_name}: {item_title}",
+                target_url=f"/hackathons/{hackathon_public_id}",
             )
             for user_id in user_ids
         ]

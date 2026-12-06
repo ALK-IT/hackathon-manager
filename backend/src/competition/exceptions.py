@@ -35,3 +35,21 @@ class InvalidSubmissionDeadlineError(CompetitionError):
     status_code = 422
     error_code = ErrorCode.INVALID_SUBMISSION_DEADLINE
     detail = "submission_deadline must be earlier than the hackathon end date."
+
+
+class CompetitionEntryNotFoundError(CompetitionError):
+    status_code = 404
+    error_code = ErrorCode.COMPETITION_ENTRY_NOT_FOUND
+    detail = "Competition entry does not exist for this category."
+
+
+class SubmissionNotClosedError(CompetitionError):
+    status_code = 409
+    error_code = ErrorCode.SUBMISSION_NOT_CLOSED
+    detail = "Entries can only be evaluated after the category submission deadline."
+
+
+class InvalidCriterionScoresError(CompetitionError):
+    status_code = 422
+    error_code = ErrorCode.INVALID_CRITERION_SCORES
+    detail = "Every criterion must be scored within its configured point limit."

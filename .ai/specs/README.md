@@ -33,13 +33,13 @@ Wzorowane na podejściu z [open-mercato](https://github.com/open-mercato/open-me
 | SPEC-014 | Potwierdzanie konta i reset hasła przez e-mail | Zaimplementowany | [implemented/SPEC-014-2026-09-02-email-verification-password-reset.md](implemented/SPEC-014-2026-09-02-email-verification-password-reset.md) |
 | SPEC-015 | Profil użytkownika i lista własnych hackathonów | Zaimplementowany | [implemented/SPEC-015-2026-09-04-profil-uzytkownika.md](implemented/SPEC-015-2026-09-04-profil-uzytkownika.md) |
 | SPEC-016 | Strefa uczestnika i status zgłoszenia na liście hackathonów | Zaimplementowany | [implemented/SPEC-016-2026-08-26-strefa-uczestnika.md](implemented/SPEC-016-2026-08-26-strefa-uczestnika.md) |
-| SPEC-017 | Zadania hackathonu i rozwiązania drużyn | Zaakceptowany | [SPEC-017-2026-09-03-zadania-i-rozwiazania-druzyn.md](implemented/SPEC-017-2026-09-03-zadania-i-rozwiazania-druzyn.md) |
+| SPEC-017 | Zadania hackathonu i rozwiązania drużyn | Zaimplementowany | [SPEC-017-2026-09-03-zadania-i-rozwiazania-druzyn.md](implemented/SPEC-017-2026-09-03-zadania-i-rozwiazania-druzyn.md) |
 | SPEC-018 | Odliczanie na publicznej stronie hackathonu | Zaimplementowany | [implemented/SPEC-018-2026-08-26-odliczanie-hackathonu.md](implemented/SPEC-018-2026-08-26-odliczanie-hackathonu.md) |
 | SPEC-019 | Potwierdzanie obecności uczestników kodem QR | Zaimplementowany | [implemented/SPEC-019-2026-09-07-potwierdzanie-obecnosci-qr.md](implemented/SPEC-019-2026-09-07-potwierdzanie-obecnosci-qr.md) |
 | SPEC-020 | Rate limiting endpointów auth | Zaimplementowany | [implemented/SPEC-020-2026-09-10-rate-limiting-endpointow-auth.md](implemented/SPEC-020-2026-09-10-rate-limiting-endpointow-auth.md) |
 | SPEC-021 | Powiadomienia w aplikacji | Zaimplementowany | [implemented/SPEC-021-2026-09-11-powiadomienia-w-aplikacji.md](implemented/SPEC-021-2026-09-11-powiadomienia-w-aplikacji.md) |
 | SPEC-022 | Rotacja kluczy szyfrowania zasobów | Zaimplementowany | [implemented/SPEC-022-2026-09-13-rotacja-kluczy-zasobow.md](implemented/SPEC-022-2026-09-13-rotacja-kluczy-zasobow.md) |
-| SPEC-023 | Ocena rozwiązań drużyn | Zaakceptowany | [SPEC-023-2026-09-14-ocena-rozwiazan-druzyn.md](SPEC-023-2026-09-14-ocena-rozwiazan-druzyn.md) |
+| SPEC-023 | Ocena rozwiązań drużyn | Zaimplementowany | [SPEC-023-2026-09-14-ocena-rozwiazan-druzyn.md](SPEC-023-2026-09-14-ocena-rozwiazan-druzyn.md) |
 | SPEC-024 | Frontendowy panel „Moje zasoby” | Zaimplementowany | [implemented/SPEC-024-2026-08-27-panel-moje-zasoby.md](implemented/SPEC-024-2026-08-27-panel-moje-zasoby.md) |
 | SPEC-025 | Odbiór i odsłanianie przypisanych zasobów | Zaimplementowany | [implemented/SPEC-025-2026-09-03-odbior-przypisanych-zasobow.md](implemented/SPEC-025-2026-09-03-odbior-przypisanych-zasobow.md) |
 | SPEC-026 | Ustawienia użytkownika | Zaimplementowany | [implemented/SPEC-026-2026-09-12-ustawienia-uzytkownika.md](implemented/SPEC-026-2026-09-12-ustawienia-uzytkownika.md) |
@@ -49,5 +49,10 @@ Wzorowane na podejściu z [open-mercato](https://github.com/open-mercato/open-me
 | SPEC-030 | Wpisy (artykuły) wydarzenia z powiadomieniami uczestników | Zaimplementowany | [implemented/SPEC-030-2026-12-05-wpisy-wydarzenia-z-powiadomieniami.md](implemented/SPEC-030-2026-12-05-wpisy-wydarzenia-z-powiadomieniami.md) |
 | SPEC-031 | Samodzielna zmiana drużyny | Zaimplementowany | [implemented/SPEC-031-2026-09-30-zmiana-druzyny.md](implemented/SPEC-031-2026-09-30-zmiana-druzyny.md) |
 | SPEC-032 | Kategorie konkursowe hackathonu z terminami zgłoszeń | Zaimplementowany | [implemented/SPEC-032-2026-12-05-kategorie-konkursowe-z-terminami.md](implemented/SPEC-032-2026-12-05-kategorie-konkursowe-z-terminami.md) |
+| SPEC-033 | Ocena zgłoszeń konkursowych wg kryteriów kategorii | Zaimplementowany | [SPEC-033-2026-12-06-ocena-zgloszen-konkursowych.md](implemented/SPEC-033-2026-12-06-ocena-zgloszen-konkursowych.md) |
+| SPEC-034 | Kanał e-mail dla powiadomień o wpisach i konkursach | Zaimplementowany | [SPEC-034-2026-12-06-email-dla-wpisow-i-konkursow.md](implemented/SPEC-034-2026-12-06-email-dla-wpisow-i-konkursow.md) |
+| SPEC-035 | Zarządzanie drużynami przez organizatora | Zaimplementowany | [SPEC-035-2026-12-06-zarzadzanie-druzynami-organizatora.md](implemented/SPEC-035-2026-12-06-zarzadzanie-druzynami-organizatora.md) |
+| SPEC-036 | Tryb ciemny (dark mode) | Zaimplementowany | [SPEC-036-2026-12-06-tryb-ciemny.md](implemented/SPEC-036-2026-12-06-tryb-ciemny.md) |
+| SPEC-037 | Harmonogram (agenda) wydarzenia | Zaimplementowany | [SPEC-037-2026-12-06-harmonogram-wydarzenia.md](implemented/SPEC-037-2026-12-06-harmonogram-wydarzenia.md) |
 
 Zasady utrzymania tego indeksu i współpracy z agentami AI: [AGENTS.md](AGENTS.md).

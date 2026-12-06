@@ -134,6 +134,22 @@ function ParticipantEntryForm({
         !entryError && <p className="text-sm text-muted-foreground">{t.noEntryYet}</p>
       )}
       {deadlinePassed && <Alert variant="error">{t.deadlinePassed}</Alert>}
+      {entry?.evaluation && (
+        <div className="grid gap-1">
+          <strong className="text-sm">{t.yourEvaluation}</strong>
+          <p className="text-sm">
+            {t.points}: {entry.evaluation.score}
+          </p>
+          {entry.evaluation.feedback && (
+            <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+              {entry.evaluation.feedback}
+            </p>
+          )}
+        </div>
+      )}
+      {deadlinePassed && entry && !entry.evaluation && (
+        <p className="text-sm text-muted-foreground">{t.evaluationLocked}</p>
+      )}
       <form className="grid gap-2 sm:max-w-md" onSubmit={handleSubmit} noValidate>
         <Label htmlFor={`entry-github-url-${category.public_id}`}>{t.githubUrl}</Label>
         <Input

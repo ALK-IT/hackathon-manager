@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from src.auth.dependencies import get_current_user
 from src.auth.models import User
@@ -9,7 +9,13 @@ from src.registration.dependencies import get_registration_service
 from src.registration.schema import RegistrationCreate, RegistrationResponse
 from src.registration.service import RegistrationService
 from src.teams.dependencies import get_teams_service
-from src.teams.schemas import TeamDetailResponse, TeamListResponse
+from src.teams.schemas import (
+    ManagerTeamNameRequest,
+    TeamDetailResponse,
+    TeamListResponse,
+    TeamMemberMoveRequest,
+    TeamResponse,
+)
 from src.teams.service import TeamService
 
 router = APIRouter(prefix="/api", tags=["teams"])
@@ -62,3 +68,97 @@ async def get_all_teams(
         limit=limit,
         offset=offset,
     )
+
+
+@router.post(
+    "/hackathons/{hackathon_public_id}/teams",
+    response_model=TeamResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def manager_create_team(
+    hackathon_public_id: uuid.UUID,
+    data: ManagerTeamNameRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TeamService, Depends(get_teams_service)],
+) -> TeamResponse:
+    team = await service.manager_create_team(
+        hackathon_public_id,
+        data.name,
+        current_user,
+    )
+    return TeamResponse.model_validate(team)
+
+
+@router.patch(
+    "/hackathons/{hackathon_public_id}/teams/{team_public_id}",
+    response_model=TeamResponse,
+)
+async def manager_rename_team(
+    hackathon_public_id: uuid.UUID,
+    team_public_id: uuid.UUID,
+    data: ManagerTeamNameRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TeamService, Depends(get_teams_service)],
+) -> TeamResponse:
+    team = await service.manager_rename_team(
+        hackathon_public_id,
+        team_public_id,
+        data.name,
+        current_user,
+    )
+    return TeamResponse.model_validate(team)
+
+
+@router.delete(
+    "/hackathons/{hackathon_public_id}/teams/{team_public_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def manager_delete_team(
+    hackathon_public_id: uuid.UUID,
+    team_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TeamService, Depends(get_teams_service)],
+) -> Response:
+    await service.manager_delete_team(hackathon_public_id, team_public_id, current_user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/hackathons/{hackathon_public_id}/teams/{team_public_id}/members",
+    response_model=TeamDetailResponse,
+)
+async def manager_move_member(
+    hackathon_public_id: uuid.UUID,
+    team_public_id: uuid.UUID,
+    data: TeamMemberMoveRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TeamService, Depends(get_teams_service)],
+) -> TeamDetailResponse:
+    team = await service.manager_move_member(
+        hackathon_public_id,
+        team_public_id,
+        data.registration_public_id,
+        current_user,
+    )
+    refreshed = await service.get_team_detail(team.public_id)
+    return TeamDetailResponse.from_team(refreshed)
+
+
+@router.delete(
+    "/hackathons/{hackathon_public_id}/teams/{team_public_id}/members/{registration_public_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def manager_detach_member(
+    hackathon_public_id: uuid.UUID,
+    team_public_id: uuid.UUID,
+    registration_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TeamService, Depends(get_teams_service)],
+) -> Response:
+    await service.manager_detach_member(
+        hackathon_public_id,
+        team_public_id,
+        registration_public_id,
+        current_user,
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

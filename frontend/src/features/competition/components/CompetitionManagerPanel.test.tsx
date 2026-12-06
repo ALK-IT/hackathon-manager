@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createCategory,
   deleteCategory,
+  evaluateEntry,
+  getCategoryLeaderboard,
   listCategories,
   listEntries,
 } from '../api/competitionApi'
@@ -13,6 +15,8 @@ import { CompetitionManagerPanel } from './CompetitionManagerPanel'
 vi.mock('../api/competitionApi', () => ({
   createCategory: vi.fn(),
   deleteCategory: vi.fn(),
+  evaluateEntry: vi.fn(),
+  getCategoryLeaderboard: vi.fn(),
   listCategories: vi.fn(),
   listEntries: vi.fn(),
   updateCategory: vi.fn(),
@@ -27,7 +31,8 @@ const category: CompetitionCategory = {
     { name: 'Wykonanie', description: 'Jakość kodu', max_points: 20 },
   ],
   visible_from: '2030-01-01T00:00:00Z',
-  submission_deadline: '2030-06-01T12:00:00Z',
+  submission_deadline: '2020-06-01T12:00:00Z',
+  results_visible: false,
   created_at: '2030-01-01T09:00:00Z',
   updated_at: '2030-01-01T09:00:00Z',
 }
@@ -37,6 +42,7 @@ const entry: CompetitionEntry = {
   github_url: 'https://github.com/team/repo',
   team: { public_id: 'team-1', name: 'Drużyna Alfa' },
   submitted_by: { public_id: 'user-1', name: 'Anna Kowalska' },
+  evaluation: null,
   created_at: '2030-05-01T10:00:00Z',
   updated_at: '2030-05-01T10:00:00Z',
 }
@@ -149,5 +155,89 @@ describe('CompetitionManagerPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
     expect(await screen.findByText('Najlepszy bot')).toBeInTheDocument()
     expect(listCategories).toHaveBeenCalledTimes(2)
+  })
+
+  it('saves an evaluation for an entry', async () => {
+    vi.mocked(listCategories).mockResolvedValue([category])
+    vi.mocked(listEntries).mockResolvedValue({ items: [entry], total: 1 })
+    vi.mocked(evaluateEntry).mockResolvedValue({
+      score: 15,
+      criterion_scores: [
+        { criterion_index: 0, points: 5 },
+        { criterion_index: 1, points: 10 },
+      ],
+      feedback: 'Dobra robota',
+      evaluated_by: { public_id: 'user-2', name: 'Organizator' },
+      evaluated_at: '2030-06-02T10:00:00Z',
+    })
+    render(<CompetitionManagerPanel hackathonPublicId="hackathon-id" />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Pokaż zgłoszenia' }))
+    expect(await screen.findByText('Drużyna Alfa')).toBeInTheDocument()
+    expect(screen.getByText('Ocena')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Pomysł (Maks. pkt: 10)'), {
+      target: { value: '5' },
+    })
+    fireEvent.change(screen.getByLabelText('Wykonanie (Maks. pkt: 20)'), {
+      target: { value: '10' },
+    })
+    fireEvent.change(screen.getByLabelText('Komentarz'), {
+      target: { value: 'Dobra robota' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz ocenę' }))
+
+    expect(await screen.findByText('Ocena została zapisana.')).toBeInTheDocument()
+    expect(evaluateEntry).toHaveBeenCalledWith('hackathon-id', 'category-1', 'entry-1', {
+      criterion_scores: [
+        { criterion_index: 0, points: 5 },
+        { criterion_index: 1, points: 10 },
+      ],
+      feedback: 'Dobra robota',
+    })
+    expect(screen.getByText('Punkty: 15')).toBeInTheDocument()
+  })
+
+  it('shows the evaluation locked error before the deadline', async () => {
+    vi.mocked(listCategories).mockResolvedValue([
+      { ...category, submission_deadline: '2099-06-01T12:00:00Z' },
+    ])
+    vi.mocked(listEntries).mockResolvedValue({ items: [entry], total: 1 })
+    vi.mocked(evaluateEntry).mockRejectedValue(
+      new ApiError(409, { error_code: 'SUBMISSION_NOT_CLOSED' }),
+    )
+    render(<CompetitionManagerPanel hackathonPublicId="hackathon-id" />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Pokaż zgłoszenia' }))
+    expect(await screen.findByText('Drużyna Alfa')).toBeInTheDocument()
+    expect(
+      screen.getByText('Oceny są możliwe po terminie zgłoszeń.'),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz ocenę' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Oceny są możliwe po terminie zgłoszeń.',
+    )
+  })
+
+  it('shows the category leaderboard', async () => {
+    vi.mocked(listCategories).mockResolvedValue([{ ...category, results_visible: true }])
+    vi.mocked(getCategoryLeaderboard).mockResolvedValue({
+      items: [
+        { rank: 1, team_public_id: 'team-1', team_name: 'Drużyna Alfa', total_score: 30 },
+        { rank: 2, team_public_id: 'team-2', team_name: 'Drużyna Beta', total_score: 20 },
+      ],
+    })
+    render(<CompetitionManagerPanel hackathonPublicId="hackathon-id" />)
+
+    expect(await screen.findByText('Najlepszy bot')).toBeInTheDocument()
+    expect(screen.getAllByText('Wyniki widoczne dla uczestników').length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż ranking' }))
+    expect(await screen.findByText('Ranking')).toBeInTheDocument()
+    expect(screen.getByText('Drużyna Alfa')).toBeInTheDocument()
+    expect(screen.getByText('Drużyna Beta')).toBeInTheDocument()
+    expect(screen.getByText('30')).toBeInTheDocument()
+    expect(getCategoryLeaderboard).toHaveBeenCalledWith('hackathon-id', 'category-1')
   })
 })

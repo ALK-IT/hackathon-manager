@@ -4,6 +4,9 @@ import type {
   CompetitionEntry,
   CompetitionEntryList,
   CompetitionEntryPayload,
+  CompetitionEvaluation,
+  CompetitionEvaluationPayload,
+  CompetitionLeaderboard,
 } from '../types'
 import { apiRequest } from '../../../lib/api/client'
 
@@ -80,6 +83,33 @@ export function getOwnEntry(
 ) {
   return apiRequest<CompetitionEntry>(
     `/api/hackathons/${encodeURIComponent(hackathonPublicId)}/competition-categories/${encodeURIComponent(categoryPublicId)}/entries/mine`,
+    { signal },
+  )
+}
+
+export function evaluateEntry(
+  hackathonPublicId: string,
+  categoryPublicId: string,
+  entryPublicId: string,
+  data: CompetitionEvaluationPayload,
+) {
+  return apiRequest<CompetitionEvaluation>(
+    `/api/hackathons/${encodeURIComponent(hackathonPublicId)}/competition-categories/${encodeURIComponent(categoryPublicId)}/entries/${encodeURIComponent(entryPublicId)}/evaluation`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    },
+  )
+}
+
+export function getCategoryLeaderboard(
+  hackathonPublicId: string,
+  categoryPublicId: string,
+  signal?: AbortSignal,
+) {
+  return apiRequest<CompetitionLeaderboard>(
+    `/api/hackathons/${encodeURIComponent(hackathonPublicId)}/competition-categories/${encodeURIComponent(categoryPublicId)}/leaderboard`,
     { signal },
   )
 }

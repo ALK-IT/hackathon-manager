@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from src.hackathon_tasks.models import HackathonTask
     from src.registration.models import Registration, RegistrationQuestion
     from src.resources.models import Resource
+    from src.schedule.models import ScheduleItem
     from src.teams.models import Team
 
 
@@ -159,6 +160,11 @@ class Hackathon(Base):
     )
     competition_categories: Mapped[list["CompetitionCategory"]] = relationship(
         back_populates="hackathon",
+        passive_deletes=True,
+    )
+    schedule_items: Mapped[list["ScheduleItem"]] = relationship(
+        back_populates="hackathon",
+        cascade="all, delete-orphan",
         passive_deletes=True,
     )
 

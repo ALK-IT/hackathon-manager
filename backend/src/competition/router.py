@@ -10,9 +10,12 @@ from src.competition.schemas import (
     CompetitionCategoryCreate,
     CompetitionCategoryResponse,
     CompetitionCategoryUpdate,
+    CompetitionEntryEvaluationResponse,
+    CompetitionEntryEvaluationUpdate,
     CompetitionEntryListResponse,
     CompetitionEntryResponse,
     CompetitionEntryUpsert,
+    CompetitionLeaderboardResponse,
 )
 from src.competition.service import CompetitionService
 
@@ -116,3 +119,55 @@ async def get_own_entry(
         current_user,
     )
     return CompetitionEntryResponse.from_entry(entry)
+
+
+@router.patch(
+    "/{category_public_id}/entries/{entry_public_id}/evaluation",
+    response_model=CompetitionEntryEvaluationResponse,
+)
+async def evaluate_entry(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    entry_public_id: uuid.UUID,
+    data: CompetitionEntryEvaluationUpdate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> CompetitionEntryEvaluationResponse:
+    entry = await service.evaluate_entry(
+        hackathon_public_id,
+        category_public_id,
+        entry_public_id,
+        data,
+        current_user,
+    )
+    return CompetitionEntryEvaluationResponse.model_validate(entry)
+
+
+@router.get(
+    "/{category_public_id}/leaderboard",
+    response_model=CompetitionLeaderboardResponse,
+)
+async def category_leaderboard(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> CompetitionLeaderboardResponse:
+    rows = await service.category_leaderboard(
+        hackathon_public_id,
+        category_public_id,
+        current_user,
+    )
+    return CompetitionLeaderboardResponse(
+        items=[
+            {
+                "rank": rank,
+                "team_public_id": team_public_id,
+                "team_name": team_name,
+                "total_score": float(total_score),
+            }
+            for rank, (_entry_id, team_public_id, team_name, total_score) in enumerate(
+                rows, start=1
+            )
+        ]
+    )

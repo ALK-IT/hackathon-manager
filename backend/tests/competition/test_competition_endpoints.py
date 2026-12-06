@@ -350,3 +350,182 @@ async def test_participant_without_team_cannot_submit(
     )
     assert response.status_code == 409
     assert response.json()["error_code"] == "TEAM_REQUIRED_FOR_SUBMISSION"
+
+
+async def test_manager_evaluates_entry_after_deadline(
+    api_client: AsyncClient,
+    session: AsyncSession,
+    force_authenticate: ForceAuthenticate,
+):
+    admin = await create_user(session, "admin@example.com", role=UserRole.ADMIN)
+    hackathon = await create_hackathon(session, admin)
+    participant = await create_user(session, "participant@example.com")
+    await create_team_with_participant(session, hackathon, participant)
+    await session.commit()
+
+    force_authenticate(admin)
+    created = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories",
+        json=category_payload(name="Ocena"),
+    )
+    category_id = created.json()["public_id"]
+
+    force_authenticate(participant)
+    entry = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/entries",
+        json={"github_url": "https://github.com/team/project"},
+    )
+    assert entry.status_code == 200
+    entry_id = entry.json()["public_id"]
+
+    force_authenticate(admin)
+    closed = await api_client.patch(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}",
+        json={"submission_deadline": (datetime.now(UTC) - timedelta(minutes=5)).isoformat()},
+    )
+    assert closed.status_code == 200
+    evaluation = await api_client.patch(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}"
+        f"/entries/{entry_id}/evaluation",
+        json={
+            "criterion_scores": [
+                {"criterion_index": 0, "points": 8},
+                {"criterion_index": 1, "points": 9},
+            ],
+            "feedback": "Solidna praca.",
+        },
+    )
+    assert evaluation.status_code == 200
+    assert float(evaluation.json()["score"]) == 17.0
+    assert evaluation.json()["evaluated_by"]["name"].startswith("Admin")
+    assert evaluation.json()["feedback"] == "Solidna praca."
+
+    force_authenticate(participant)
+    mine = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/entries/mine"
+    )
+    assert mine.status_code == 200
+    assert float(mine.json()["evaluation"]["score"]) == 17.0
+
+
+async def test_evaluation_rejected_before_deadline_and_invalid_scores(
+    api_client: AsyncClient,
+    session: AsyncSession,
+    force_authenticate: ForceAuthenticate,
+):
+    admin = await create_user(session, "admin@example.com", role=UserRole.ADMIN)
+    hackathon = await create_hackathon(session, admin)
+    participant = await create_user(session, "participant@example.com")
+    await create_team_with_participant(session, hackathon, participant)
+    await session.commit()
+
+    force_authenticate(admin)
+    created = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories",
+        json=category_payload(name="Otwarty"),
+    )
+    category_id = created.json()["public_id"]
+
+    force_authenticate(participant)
+    entry = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/entries",
+        json={"github_url": "https://github.com/team/project"},
+    )
+    entry_id = entry.json()["public_id"]
+
+    force_authenticate(admin)
+    too_early = await api_client.patch(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}"
+        f"/entries/{entry_id}/evaluation",
+        json={"score": 5},
+    )
+    assert too_early.status_code == 409
+    assert too_early.json()["error_code"] == "SUBMISSION_NOT_CLOSED"
+
+    closed = await api_client.patch(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}",
+        json={"submission_deadline": (datetime.now(UTC) - timedelta(minutes=1)).isoformat()},
+    )
+    assert closed.status_code == 200
+    expired_id = category_id
+    expired_entry_id = entry_id
+
+    invalid = await api_client.patch(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{expired_id}"
+        f"/entries/{expired_entry_id}/evaluation",
+        json={
+            "criterion_scores": [
+                {"criterion_index": 0, "points": 11},
+                {"criterion_index": 1, "points": 5},
+            ],
+        },
+    )
+    assert invalid.status_code == 422
+    assert invalid.json()["error_code"] == "INVALID_CRITERION_SCORES"
+
+
+async def test_category_leaderboard_visibility(
+    api_client: AsyncClient,
+    session: AsyncSession,
+    force_authenticate: ForceAuthenticate,
+):
+    admin = await create_user(session, "admin@example.com", role=UserRole.ADMIN)
+    hackathon = await create_hackathon(session, admin)
+    participant = await create_user(session, "participant@example.com")
+    await create_team_with_participant(session, hackathon, participant)
+    await session.commit()
+
+    force_authenticate(admin)
+    created = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories",
+        json=category_payload(name="Ranking"),
+    )
+    category_id = created.json()["public_id"]
+
+    force_authenticate(participant)
+    entry = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/entries",
+        json={"github_url": "https://github.com/team/project"},
+    )
+    assert entry.status_code == 200
+    entry_id = entry.json()["public_id"]
+
+    force_authenticate(admin)
+    closed = await api_client.patch(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}",
+        json={"submission_deadline": (datetime.now(UTC) - timedelta(minutes=5)).isoformat()},
+    )
+    assert closed.status_code == 200
+    evaluated = await api_client.patch(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}"
+        f"/entries/{entry_id}/evaluation",
+        json={
+            "criterion_scores": [
+                {"criterion_index": 0, "points": 7},
+                {"criterion_index": 1, "points": 8},
+            ],
+        },
+    )
+    assert evaluated.status_code == 200
+
+    force_authenticate(participant)
+    hidden = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/leaderboard"
+    )
+    assert hidden.status_code == 403
+    assert hidden.json()["error_code"] == "COMPETITION_CATEGORY_PERMISSION_DENIED"
+
+    force_authenticate(admin)
+    visible = await api_client.patch(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}",
+        json={"results_visible": True},
+    )
+    assert visible.status_code == 200
+    assert visible.json()["results_visible"] is True
+
+    leaderboard = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/leaderboard"
+    )
+    assert leaderboard.status_code == 200
+    assert leaderboard.json()["items"][0]["team_name"] == "Competition Crew"
+    assert float(leaderboard.json()["items"][0]["total_score"]) == 15.0

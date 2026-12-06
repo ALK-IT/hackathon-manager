@@ -5,8 +5,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.auth.models import User
 from src.competition.models import CompetitionCategory, CompetitionEntry
 from src.hackathons.models import Hackathon
+from src.registration.models import Registration, RegistrationStatus
 from src.teams.models import Team
 
 
@@ -59,6 +61,17 @@ class CompetitionRepository:
         )
         return result.one_or_none()
 
+    async def list_accepted_participant_emails(self, hackathon_id: int) -> list[str]:
+        result = await self.session.scalars(
+            select(User.email)
+            .join(Registration, Registration.user_id == User.id)
+            .where(
+                Registration.hackathon_id == hackathon_id,
+                Registration.status == RegistrationStatus.ACCEPTED,
+            )
+        )
+        return list(result.all())
+
     async def add_category(self, category: CompetitionCategory) -> CompetitionCategory:
         self.session.add(category)
         await self.session.flush()
@@ -82,6 +95,7 @@ class CompetitionRepository:
             .options(
                 selectinload(CompetitionEntry.team),
                 selectinload(CompetitionEntry.submitted_by),
+                selectinload(CompetitionEntry.evaluated_by),
             )
         )
         return result.unique().one_or_none()
@@ -101,6 +115,7 @@ class CompetitionRepository:
             .options(
                 selectinload(CompetitionEntry.team),
                 selectinload(CompetitionEntry.submitted_by),
+                selectinload(CompetitionEntry.evaluated_by),
             )
         )
         return result.unique().one_or_none()
@@ -120,6 +135,7 @@ class CompetitionRepository:
             .options(
                 selectinload(CompetitionEntry.team),
                 selectinload(CompetitionEntry.submitted_by),
+                selectinload(CompetitionEntry.evaluated_by),
             )
             .order_by(CompetitionEntry.created_at, CompetitionEntry.id)
         )
@@ -129,6 +145,46 @@ class CompetitionRepository:
         self.session.add(entry)
         await self.session.flush()
         return entry
+
+    async def get_entry_for_update(
+        self,
+        entry_public_id: uuid.UUID,
+        category_id: int,
+    ) -> CompetitionEntry | None:
+        result = await self.session.scalars(
+            select(CompetitionEntry)
+            .where(
+                CompetitionEntry.public_id == entry_public_id,
+                CompetitionEntry.category_id == category_id,
+            )
+            .options(
+                selectinload(CompetitionEntry.team),
+                selectinload(CompetitionEntry.submitted_by),
+                selectinload(CompetitionEntry.evaluated_by),
+            )
+            .with_for_update()
+        )
+        return result.unique().one_or_none()
+
+    async def category_leaderboard(
+        self,
+        category_id: int,
+    ) -> list[tuple[int, uuid.UUID, str, object]]:
+        result = await self.session.execute(
+            select(
+                CompetitionEntry.id,
+                Team.public_id,
+                Team.name,
+                CompetitionEntry.score,
+            )
+            .join(CompetitionEntry.team)
+            .where(
+                CompetitionEntry.category_id == category_id,
+                CompetitionEntry.score.is_not(None),
+            )
+            .order_by(CompetitionEntry.score.desc(), Team.name.asc())
+        )
+        return list(result.tuples().all())
 
     async def commit(self) -> None:
         await self.session.commit()

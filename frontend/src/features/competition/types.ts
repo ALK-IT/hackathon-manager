@@ -11,6 +11,7 @@ export interface CompetitionCategory {
   criteria: CompetitionCriterion[]
   visible_from: string
   submission_deadline: string
+  results_visible: boolean
   created_at: string
   updated_at: string
 }
@@ -27,6 +28,7 @@ export interface CompetitionCategoryPayload {
   criteria?: CompetitionCriterionPayload[]
   visible_from?: string
   submission_deadline?: string
+  results_visible?: boolean
 }
 
 export interface CompetitionEntryTeam {
@@ -39,11 +41,30 @@ export interface CompetitionEntryUser {
   name: string
 }
 
+export interface CompetitionCriterionScore {
+  criterion_index: number
+  points: number
+}
+
+export interface CompetitionEvaluation {
+  score: number
+  criterion_scores: CompetitionCriterionScore[]
+  feedback: string | null
+  evaluated_by: CompetitionEntryUser | null
+  evaluated_at: string
+}
+
+export interface CompetitionEvaluationPayload {
+  criterion_scores: CompetitionCriterionScore[]
+  feedback?: string
+}
+
 export interface CompetitionEntry {
   public_id: string
   github_url: string
   team: CompetitionEntryTeam
   submitted_by: CompetitionEntryUser | null
+  evaluation: CompetitionEvaluation | null
   created_at: string
   updated_at: string
 }
@@ -55,4 +76,15 @@ export interface CompetitionEntryList {
 
 export interface CompetitionEntryPayload {
   github_url: string
+}
+
+export interface CompetitionLeaderboardEntry {
+  rank: number
+  team_public_id: string
+  team_name: string
+  total_score: number
+}
+
+export interface CompetitionLeaderboard {
+  items: CompetitionLeaderboardEntry[]
 }

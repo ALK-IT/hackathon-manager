@@ -15,6 +15,7 @@ from src.common.api_rate_limit import (
 )
 from src.common.exception_handlers import register_exception_handlers
 from src.common.observability import RequestLoggingMiddleware
+from src.notifications.email_channel import validate_email_notifications_configuration
 from src.resources.config import validate_resource_configuration
 
 logging.config.dictConfig(
@@ -49,6 +50,7 @@ async def lifespan(_app: FastAPI):
     validate_configuration()
     validate_api_rate_limit_configuration()
     validate_resource_configuration()
+    validate_email_notifications_configuration()
     yield
 
 

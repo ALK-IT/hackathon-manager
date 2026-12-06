@@ -1,9 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Alert, Badge, Button, Label, Spinner, Textarea } from '../../../components/ui'
+import {
+  Alert,
+  Badge,
+  Button,
+  Label,
+  Spinner,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Textarea,
+} from '../../../components/ui'
 import { FormField } from '../../auth/components/FormField'
 import {
   createCategory,
   deleteCategory,
+  evaluateEntry,
+  getCategoryLeaderboard,
   listCategories,
   listEntries,
   updateCategory,
@@ -12,20 +27,23 @@ import type {
   CompetitionCategory,
   CompetitionCriterionPayload,
   CompetitionEntry,
+  CompetitionLeaderboardEntry,
 } from '../types'
+import { useTranslation } from '../../../i18n/useTranslation'
+import {
+  getCategoriesErrorMessage,
+  getDeleteCategoryErrorMessage,
+  getEntriesErrorMessage,
+  getEvaluateEntryErrorMessage,
+  getLeaderboardErrorMessage,
+  getSaveCategoryErrorMessage,
+} from '../utils/competitionMessages'
 
 interface FormCriterion {
   name: string
   description: string
   max_points: number
 }
-import { useTranslation } from '../../../i18n/useTranslation'
-import {
-  getCategoriesErrorMessage,
-  getDeleteCategoryErrorMessage,
-  getEntriesErrorMessage,
-  getSaveCategoryErrorMessage,
-} from '../utils/competitionMessages'
 
 interface CompetitionManagerPanelProps {
   hackathonPublicId: string
@@ -54,6 +72,122 @@ function sortCategories(categories: CompetitionCategory[]): CompetitionCategory[
   )
 }
 
+interface EntryEvaluationFormProps {
+  hackathonPublicId: string
+  category: CompetitionCategory
+  entry: CompetitionEntry
+  onSaved: (entry: CompetitionEntry) => void
+}
+
+function EntryEvaluationForm({
+  hackathonPublicId,
+  category,
+  entry,
+  onSaved,
+}: EntryEvaluationFormProps) {
+  const { language, t } = useTranslation()
+  const [points, setPoints] = useState<number[]>(() =>
+    category.criteria.map(
+      (_, index) => entry.evaluation?.criterion_scores.find(
+        (score) => score.criterion_index === index,
+      )?.points ?? 0,
+    ),
+  )
+  const [feedback, setFeedback] = useState(entry.evaluation?.feedback ?? '')
+  const [isSaving, setIsSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [now, setNow] = useState(0)
+
+  useEffect(() => {
+    setNow(Date.now())
+  }, [])
+
+  const deadlinePassed = now >= Date.parse(category.submission_deadline)
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setIsSaving(true)
+    setError(null)
+    setSuccessMessage(null)
+
+    try {
+      const evaluation = await evaluateEntry(hackathonPublicId, category.public_id, entry.public_id, {
+        criterion_scores: points.map((criterionPoints, index) => ({
+          criterion_index: index,
+          points: criterionPoints,
+        })),
+        feedback: feedback.trim() || undefined,
+      })
+      onSaved({ ...entry, evaluation })
+      setFeedback(evaluation.feedback ?? '')
+      setSuccessMessage(
+        language === 'en' ? 'Evaluation saved.' : 'Ocena została zapisana.',
+      )
+    } catch (cause) {
+      setError(getEvaluateEntryErrorMessage(cause, language))
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  return (
+    <form className="mt-2 grid gap-2" onSubmit={handleSubmit} noValidate>
+      <strong className="text-sm">{t.evaluationTitle}</strong>
+      {!deadlinePassed && (
+        <p className="text-xs text-muted-foreground">{t.evaluationLocked}</p>
+      )}
+      {entry.evaluation && (
+        <small className="text-xs text-muted-foreground">
+          {t.points}: {entry.evaluation.score}
+        </small>
+      )}
+      {category.criteria.map((criterion, index) => (
+        <div key={`${criterion.name}-${index}`} className="grid gap-1">
+          <Label htmlFor={`evaluation-${entry.public_id}-${index}`}>
+            {criterion.name} ({t.maxPoints}: {criterion.max_points})
+          </Label>
+          <input
+            id={`evaluation-${entry.public_id}-${index}`}
+            type="number"
+            min={0}
+            max={criterion.max_points}
+            step={0.5}
+            className="h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 sm:max-w-32"
+            value={points[index] ?? 0}
+            disabled={isSaving}
+            onChange={(event) =>
+              setPoints((current) =>
+                current.map((value, pointIndex) =>
+                  pointIndex === index ? Number(event.target.value) : value,
+                ),
+              )
+            }
+          />
+        </div>
+      ))}
+      <div className="grid gap-1">
+        <Label htmlFor={`evaluation-feedback-${entry.public_id}`}>
+          {language === 'en' ? 'Feedback' : 'Komentarz'}
+        </Label>
+        <Textarea
+          id={`evaluation-feedback-${entry.public_id}`}
+          rows={2}
+          maxLength={2000}
+          value={feedback}
+          disabled={isSaving}
+          onChange={(event) => setFeedback(event.target.value)}
+        />
+      </div>
+      <Button type="submit" variant="ghost" disabled={isSaving} className="justify-self-start">
+        {isSaving ? t.saving : t.saveEvaluation}
+      </Button>
+      {error && <Alert variant="error">{error}</Alert>}
+      {successMessage && <Alert>{successMessage}</Alert>}
+    </form>
+  )
+}
+
 export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManagerPanelProps) {
   const { language, t } = useTranslation()
   const [categories, setCategories] = useState<CompetitionCategory[]>([])
@@ -63,6 +197,7 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [submissionDeadline, setSubmissionDeadline] = useState('')
+  const [resultsVisible, setResultsVisible] = useState(false)
   const [criteria, setCriteria] = useState<FormCriterion[]>([])
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -72,6 +207,9 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
   const [entriesVisible, setEntriesVisible] = useState<Record<string, boolean>>({})
   const [entriesByCategory, setEntriesByCategory] = useState<Record<string, CompetitionEntry[]>>({})
   const [entriesErrors, setEntriesErrors] = useState<Record<string, string | null>>({})
+  const [leaderboardsVisible, setLeaderboardsVisible] = useState<Record<string, boolean>>({})
+  const [leaderboards, setLeaderboards] = useState<Record<string, CompetitionLeaderboardEntry[]>>({})
+  const [leaderboardErrors, setLeaderboardErrors] = useState<Record<string, string | null>>({})
 
   useEffect(() => {
     const controller = new AbortController()
@@ -131,6 +269,7 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
         description: normalizedDescription || undefined,
         submission_deadline: new Date(submissionDeadline).toISOString(),
         criteria: normalizedCriteria,
+        ...(editingCategoryId ? { results_visible: resultsVisible } : {}),
       }
       const category = editingCategoryId
         ? await updateCategory(hackathonPublicId, editingCategoryId, payload)
@@ -162,6 +301,7 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
     setName('')
     setDescription('')
     setSubmissionDeadline('')
+    setResultsVisible(false)
     setCriteria([])
     setEditingCategoryId(null)
   }
@@ -171,6 +311,7 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
     setName(category.name)
     setDescription(category.description ?? '')
     setSubmissionDeadline(toLocalDateTime(category.submission_deadline))
+    setResultsVisible(category.results_visible)
     setCriteria(category.criteria.map((criterion) => ({
       ...criterion,
       description: criterion.description ?? '',
@@ -208,6 +349,36 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
         [category.public_id]: getEntriesErrorMessage(error, language),
       }))
     }
+  }
+
+  async function handleToggleLeaderboard(category: CompetitionCategory) {
+    if (leaderboardsVisible[category.public_id]) {
+      setLeaderboardsVisible((current) => ({ ...current, [category.public_id]: false }))
+      return
+    }
+
+    setLeaderboardsVisible((current) => ({ ...current, [category.public_id]: true }))
+    setLeaderboardErrors((current) => ({ ...current, [category.public_id]: null }))
+    if (leaderboards[category.public_id]) return
+
+    try {
+      const data = await getCategoryLeaderboard(hackathonPublicId, category.public_id)
+      setLeaderboards((current) => ({ ...current, [category.public_id]: data.items }))
+    } catch (error) {
+      setLeaderboardErrors((current) => ({
+        ...current,
+        [category.public_id]: getLeaderboardErrorMessage(error, language),
+      }))
+    }
+  }
+
+  function handleEntrySaved(category: CompetitionCategory, savedEntry: CompetitionEntry) {
+    setEntriesByCategory((current) => ({
+      ...current,
+      [category.public_id]: (current[category.public_id] ?? []).map((entry) =>
+        entry.public_id === savedEntry.public_id ? savedEntry : entry,
+      ),
+    }))
   }
 
   async function handleDelete(category: CompetitionCategory) {
@@ -263,6 +434,7 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
                 <Badge>
                   {t.criteriaTitle}: {category.criteria.length}
                 </Badge>
+                {category.results_visible && <Badge>{t.resultsVisible}</Badge>}
               </div>
               {category.description && (
                 <p className="whitespace-pre-wrap text-sm text-muted-foreground">
@@ -319,9 +491,54 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
                                 {entry.submitted_by.name}
                               </span>
                             )}
+                            {category.criteria.length > 0 && (
+                              <EntryEvaluationForm
+                                hackathonPublicId={hackathonPublicId}
+                                category={category}
+                                entry={entry}
+                                onSaved={(savedEntry) =>
+                                  handleEntrySaved(category, savedEntry)
+                                }
+                              />
+                            )}
                           </li>
                         ))}
                       </ul>
+                    )}
+                </div>
+              )}
+              {leaderboardsVisible[category.public_id] && (
+                <div className="grid gap-2">
+                  <strong className="text-sm">{t.leaderboardTitle}</strong>
+                  {leaderboardErrors[category.public_id] && (
+                    <Alert variant="error">{leaderboardErrors[category.public_id]}</Alert>
+                  )}
+                  {leaderboards[category.public_id] &&
+                    leaderboards[category.public_id].length === 0 && (
+                      <p className="text-sm text-muted-foreground">
+                        {language === 'en' ? 'No ranked teams yet.' : 'Brak drużyn w rankingu.'}
+                      </p>
+                    )}
+                  {leaderboards[category.public_id] &&
+                    leaderboards[category.public_id].length > 0 && (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>#</TableHead>
+                            <TableHead>{language === 'en' ? 'Team' : 'Drużyna'}</TableHead>
+                            <TableHead className="text-right">{t.points}</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {leaderboards[category.public_id].map((item) => (
+                            <TableRow key={item.team_public_id}>
+                              <TableCell>{item.rank}</TableCell>
+                              <TableCell>{item.team_name}</TableCell>
+                              <TableCell className="text-right">{item.total_score}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
                     )}
                 </div>
               )}
@@ -343,6 +560,13 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
                   onClick={() => void handleToggleEntries(category)}
                 >
                   {entriesVisible[category.public_id] ? t.hideEntries : t.showEntries}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => void handleToggleLeaderboard(category)}
+                >
+                  {t.showLeaderboard}
                 </Button>
                 <Button type="button" variant="ghost" onClick={() => startEditing(category)}>
                   {t.editCategory}
@@ -395,6 +619,16 @@ export function CompetitionManagerPanel({ hackathonPublicId }: CompetitionManage
             ? 'Categories are visible to accepted participants from their visibility date (by default, from creation).'
             : 'Kategorie są widoczne dla zaakceptowanych uczestników od daty widoczności (domyślnie od utworzenia).'}
         </p>
+        <div className="flex items-center gap-2">
+          <input
+            id="category-results-visible"
+            type="checkbox"
+            className="size-4 rounded border border-input accent-primary"
+            checked={resultsVisible}
+            onChange={(event) => setResultsVisible(event.target.checked)}
+          />
+          <Label htmlFor="category-results-visible">{t.resultsVisible}</Label>
+        </div>
         <fieldset className="grid gap-4 rounded-lg border border-border p-4">
           <legend className="px-1 text-sm font-medium">{t.criteriaTitle}</legend>
           {criteria.length === 0 && (

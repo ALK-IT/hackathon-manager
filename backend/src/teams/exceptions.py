@@ -47,3 +47,15 @@ class TeamPermissionDeniedError(TeamError):
     status_code = 403
     error_code = ErrorCode.TEAM_PERMISSION_DENIED
     detail = "You do not have permission to view teams for this hackathon."
+
+
+class TeamDeletionBlockedError(TeamError):
+    status_code = 409
+    error_code = ErrorCode.TEAM_DELETE_BLOCKED
+    detail = "Team cannot be deleted because it still has registrations or history."
+
+
+class TeamMemberMismatchError(TeamError):
+    status_code = 409
+    error_code = ErrorCode.TEAM_MEMBER_MISMATCH
+    detail = "The registration does not belong to this team."
