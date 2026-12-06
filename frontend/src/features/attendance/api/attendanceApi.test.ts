@@ -1,18 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { apiRequest } from '../../../lib/api/client'
+import { apiRequest, downloadApiFile } from '../../../lib/api/client'
 import {
   checkInCurrentUser,
   createCheckInSession,
   getAttendanceParticipants,
-  getAttendanceSummary,
   getAttendanceTeams,
   getCheckIns,
+  exportAttendance,
 } from './attendanceApi'
 
-vi.mock('../../../lib/api/client', () => ({ apiRequest: vi.fn() }))
+vi.mock('../../../lib/api/client', () => ({ apiRequest: vi.fn(), downloadApiFile: vi.fn() }))
 
 describe('attendanceApi', () => {
   beforeEach(() => vi.mocked(apiRequest).mockReset())
+
+  it('exports attendance', () => {
+    exportAttendance('hackathon/id')
+    expect(downloadApiFile).toHaveBeenCalledWith(
+      '/api/hackathons/hackathon%2Fid/attendance/export', 'attendance.csv',
+    )
+  })
 
   it.each([
     [getCheckIns, 'check-ins'],
@@ -28,13 +35,6 @@ describe('attendanceApi', () => {
     )
   })
 
-  it('gets summary for the selected hackathon with cancellation support', () => {
-    const controller = new AbortController()
-    getAttendanceSummary('hackathon/id', controller.signal)
-    expect(apiRequest).toHaveBeenCalledWith('/api/hackathons/hackathon%2Fid/summary', {
-      signal: controller.signal,
-    })
-  })
 
   it('creates a check-in session for the selected hackathon', () => {
     createCheckInSession('hackathon/id', 20)

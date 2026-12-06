@@ -4,6 +4,7 @@ import { Alert, Button, Card, Spinner } from '../../../components/ui'
 import { useTranslation } from '../../../i18n/useTranslation'
 import {
   getManagedRegistrations,
+  exportManagedRegistrations,
   updateManagedRegistration,
   type ManagedRegistration,
   type ManagedStatus,
@@ -30,6 +31,7 @@ export function ManageRegistrationsPage() {
   const [hasNextPage, setHasNextPage] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [statusChangesLocked, setStatusChangesLocked] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const selected = registrations.find(({ public_id }) => public_id === selectedId)
 
   useEffect(() => {
@@ -88,12 +90,22 @@ export function ManageRegistrationsPage() {
     <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">{t.applications}</h1>
-        <Link
-          to="/hackathons"
-          className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        >
-          {t.backToHackathons}
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          {hackathonPublicId && <Button type="button" variant="ghost" disabled={exporting}
+            onClick={async () => {
+              setExporting(true)
+              setActionError(null)
+              try { await exportManagedRegistrations(hackathonPublicId) }
+              catch (error) { setActionError(getManagedRegistrationsErrorMessage(error, language)) }
+              finally { setExporting(false) }
+            }}>{exporting ? 'Eksportowanie…' : 'Eksportuj CSV'}</Button>}
+          <Link
+            to="/hackathons"
+            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {t.backToHackathons}
+          </Link>
+        </div>
       </div>
       {loading && <Spinner label={t.loadingApplications} />}
       {loadError && <Alert variant="error">{loadError}</Alert>}
