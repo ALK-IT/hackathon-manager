@@ -3,6 +3,7 @@ from src.attendance.models import CheckIn, CheckInSession
 from src.auth.models import User
 from src.competition.models import CompetitionCategory, CompetitionEntry
 from src.hackathon_tasks.models import HackathonTask, TaskSubmission
+from src.jury.models import HackathonJuror, JurorAssignment
 from src.hackathons.models import Hackathon
 from src.notifications.models import Notification
 from src.notifications.preferences_models import NotificationPreference
@@ -22,6 +23,7 @@ __all__ = [
     "CompetitionCategory",
     "CompetitionEntry",
     "Hackathon",
+    "HackathonJuror",
     "HackathonTask",
     "Notification",
     "NotificationPreference",
@@ -34,6 +36,7 @@ __all__ = [
     "ResourceItem",
     "ScheduleItem",
     "TaskSubmission",
+    "JurorAssignment",
     "Team",
     "User",
 ]

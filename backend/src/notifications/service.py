@@ -12,6 +12,7 @@ STATUS_CHANGED_KIND = "registration_status_changed"
 ARTICLE_PUBLISHED_KIND = "article_published"
 TEAM_CHANGED_KIND = "team_changed"
 SCHEDULE_ITEM_ADDED_KIND = "schedule_item_added"
+JUROR_INVITED_KIND = "juror_invited"
 
 
 class NotificationService:
@@ -143,6 +144,29 @@ class NotificationService:
         return await self.preference_repository.filter_allowed_user_ids(
             user_ids, kind, channel=channel
         )
+
+    async def notify_juror_invited(
+        self,
+        *,
+        user_id: int,
+        hackathon_name: str,
+        hackathon_public_id: uuid.UUID,
+    ) -> Notification | None:
+        """Stage a juror invitation notification in the caller's transaction."""
+        if not await self._allows(user_id, JUROR_INVITED_KIND, "in_app"):
+            return None
+        notification = Notification(
+            user_id=user_id,
+            kind=JUROR_INVITED_KIND,
+            title="Zaproszenie do jury",
+            message=(
+                f"Zostałeś zaproszony do jury hackathonu {hackathon_name}. "
+                "Sprawdź przypisane kategorie."
+            ),
+            target_url=f"/hackathons/{hackathon_public_id}",
+        )
+        self.repository.add(notification)
+        return notification
 
     async def list_for_user(
         self,

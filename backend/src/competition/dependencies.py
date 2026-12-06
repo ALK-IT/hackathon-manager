@@ -9,6 +9,7 @@ from src.competition.repository import CompetitionRepository
 from src.competition.service import CompetitionService
 from src.database import get_session
 from src.hackathons.repository import HackathonRepository
+from src.jury.repository import JuryRepository
 from src.notifications.preferences_repository import (
     NotificationPreferenceRepository,
 )
@@ -27,4 +28,5 @@ def get_competition_service(
         TeamRepository(session),
         email_service,
         NotificationPreferenceRepository(session),
+        JuryRepository(session),
     )
