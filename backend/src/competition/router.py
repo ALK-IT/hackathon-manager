@@ -1,0 +1,118 @@
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Response, status
+
+from src.auth.dependencies import get_current_user
+from src.auth.models import User
+from src.competition.dependencies import get_competition_service
+from src.competition.schemas import (
+    CompetitionCategoryCreate,
+    CompetitionCategoryResponse,
+    CompetitionCategoryUpdate,
+    CompetitionEntryListResponse,
+    CompetitionEntryResponse,
+    CompetitionEntryUpsert,
+)
+from src.competition.service import CompetitionService
+
+router = APIRouter(
+    prefix="/api/hackathons/{hackathon_public_id}/competition-categories",
+    tags=["competition"],
+)
+
+
+@router.get("", response_model=list[CompetitionCategoryResponse])
+async def list_categories(
+    hackathon_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> list[CompetitionCategoryResponse]:
+    return await service.list_categories(hackathon_public_id, current_user)
+
+
+@router.post("", response_model=CompetitionCategoryResponse, status_code=status.HTTP_201_CREATED)
+async def create_category(
+    hackathon_public_id: uuid.UUID,
+    data: CompetitionCategoryCreate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> CompetitionCategoryResponse:
+    return await service.create_category(hackathon_public_id, data, current_user)
+
+
+@router.patch("/{category_public_id}", response_model=CompetitionCategoryResponse)
+async def update_category(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    data: CompetitionCategoryUpdate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> CompetitionCategoryResponse:
+    return await service.update_category(
+        hackathon_public_id,
+        category_public_id,
+        data,
+        current_user,
+    )
+
+
+@router.delete("/{category_public_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_category(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> Response:
+    await service.delete_category(hackathon_public_id, category_public_id, current_user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{category_public_id}/entries", response_model=CompetitionEntryResponse)
+async def upsert_entry(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    data: CompetitionEntryUpsert,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> CompetitionEntryResponse:
+    entry = await service.upsert_entry(
+        hackathon_public_id,
+        category_public_id,
+        data,
+        current_user,
+    )
+    return CompetitionEntryResponse.from_entry(entry)
+
+
+@router.get("/{category_public_id}/entries", response_model=CompetitionEntryListResponse)
+async def list_entries(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> CompetitionEntryListResponse:
+    entries, total = await service.list_entries(
+        hackathon_public_id,
+        category_public_id,
+        current_user,
+    )
+    return CompetitionEntryListResponse(
+        items=[CompetitionEntryResponse.from_entry(entry) for entry in entries],
+        total=total,
+    )
+
+
+@router.get("/{category_public_id}/entries/mine", response_model=CompetitionEntryResponse)
+async def get_own_entry(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> CompetitionEntryResponse:
+    entry = await service.get_own_entry(
+        hackathon_public_id,
+        category_public_id,
+        current_user,
+    )
+    return CompetitionEntryResponse.from_entry(entry)

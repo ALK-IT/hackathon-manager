@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Alert, Button, Card } from '../../../components/ui'
+import { Alert, Button, Card, Input, Label } from '../../../components/ui'
 import { createHackathon } from '../api/hackathonsApi'
 import { HackathonForm, type NormalizedHackathonValues } from '../components/HackathonForm'
 import { getCreateHackathonErrorMessage } from '../utils/hackathonMessages'
@@ -64,10 +64,10 @@ export function CreateHackathonPage() {
   }
 
   return (
-    <main className="app-page">
-      <Card className="create-hackathon-card">
-        <h1>{t.createHackathon}</h1>
-        {submitError && <Alert variant="error">{submitError}</Alert>}
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <Card className="p-6">
+        <h1 className="mb-6 text-2xl font-semibold tracking-tight">{t.createHackathon}</h1>
+        {submitError && <div className="mb-4"><Alert variant="error">{submitError}</Alert></div>}
         <HackathonForm
           initialValues={initialValues}
           isSubmitting={isSubmitting}
@@ -76,14 +76,14 @@ export function CreateHackathonPage() {
           onSubmit={handleSubmit}
           onCancel={() => navigate('/hackathons')}
         >
-          <section className="registration-questions" aria-labelledby="create-questions-heading">
-            <h2 id="create-questions-heading">Pytania rejestracyjne</h2>
+          <section className="grid gap-4" aria-labelledby="create-questions-heading">
+            <h2 id="create-questions-heading" className="text-lg font-semibold">Pytania rejestracyjne</h2>
             {questions.map((question, index) => (
-              <fieldset className="question-editor" key={question.localId}>
-                <label htmlFor={`create-question-${question.localId}`}>
+              <fieldset className="grid gap-4 rounded-lg border border-border p-4" key={question.localId}>
+                <Label htmlFor={`create-question-${question.localId}`}>
                   Pytanie {index + 1}
-                </label>
-                <input
+                </Label>
+                <Input
                   id={`create-question-${question.localId}`}
                   value={question.content}
                   maxLength={500}
@@ -97,9 +97,10 @@ export function CreateHackathonPage() {
                     )
                   }
                 />
-                <label>
+                <label className="flex items-center gap-2 text-sm font-medium">
                   <input
                     type="checkbox"
+                    className="h-4 w-4"
                     checked={question.is_required}
                     onChange={(event) =>
                       setQuestions((current) =>
@@ -138,7 +139,7 @@ export function CreateHackathonPage() {
               Dodaj pytanie
             </Button>
             {questions.length >= 50 && (
-              <p role="status">Możesz dodać maksymalnie 50 pytań.</p>
+              <p role="status" className="text-sm text-muted-foreground">Możesz dodać maksymalnie 50 pytań.</p>
             )}
           </section>
         </HackathonForm>

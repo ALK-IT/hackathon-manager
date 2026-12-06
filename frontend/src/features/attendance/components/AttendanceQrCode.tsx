@@ -46,17 +46,18 @@ export function AttendanceQrCode({
 
   if (remainingSeconds === 0) {
     return (
-      <div className="attendance-qr-result">
+      <div className="mt-4 grid justify-items-start gap-2">
         <Alert variant="error">Kod QR wygasł. Wygeneruj nowy kod.</Alert>
       </div>
     )
   }
 
   return (
-    <div className="attendance-qr-result">
-      <img src={dataUrl} alt="Kod QR do potwierdzenia obecności" />
-      <p>Ważny do: {new Date(expiresAt).toLocaleString('pl-PL')}</p>
+    <div className="mt-4 grid justify-items-start gap-2">
+      <img src={dataUrl} alt="Kod QR do potwierdzenia obecności" className="h-auto w-full max-w-[280px]" />
+      <p className="text-sm text-muted-foreground">Ważny do: {new Date(expiresAt).toLocaleString('pl-PL')}</p>
       <p
+        className="text-sm font-medium text-foreground"
         role="timer"
         aria-live="off"
         aria-label={`Kod QR wygaśnie za ${remainingSeconds} sekund`}

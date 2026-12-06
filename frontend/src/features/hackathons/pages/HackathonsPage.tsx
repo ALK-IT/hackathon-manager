@@ -34,15 +34,15 @@ export function HackathonsPage() {
   }
 
   return (
-    <main className="app-page">
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
       <AppNavigation />
-      <header className="page-header">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1>{t.hackathons}</h1>
-          {user && <p>{t.loggedInAs}: {user.email}</p>}
+          <h1 className="text-2xl font-semibold tracking-tight">{t.hackathons}</h1>
+          {user && <p className="text-sm text-muted-foreground">{t.loggedInAs}: {user.email}</p>}
         </div>
         {user ? (
-          <div className="page-header-actions">
+          <div className="flex flex-wrap items-center gap-3">
             <NotificationBell />
             <span>{t.role}: {user.role}</span>
             <Link to="/profile">{t.profile}</Link>

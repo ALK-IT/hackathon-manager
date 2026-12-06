@@ -19,7 +19,7 @@ function ParticipantGroups({
     groups.set(id, group)
   }
   return (
-    <div className="attendance-team-list">
+    <div className="grid gap-4">
       {[...groups.entries()].sort(([, a], [, b]) => a.name.localeCompare(b.name, 'pl'))
         .map(([id, group]) => (
           <AttendanceTeamGroup
@@ -34,14 +34,14 @@ function ParticipantGroups({
 
 export function AttendanceCheckInList({ hackathonPublicId }: { hackathonPublicId: string }) {
   return (
-    <section className="attendance-participants" aria-label="Lista uczestników">
-      <div className="attendance-participants-actions">
+    <section className="space-y-4" aria-label="Lista uczestników">
+      <div className="flex justify-end">
         <Button type="button" variant="ghost" disabled
           title="Wyśle zasoby wyłącznie uczestnikom z potwierdzoną obecnością; wymaga podłączenia backendu zasobów. Akcja obejmie wszystkich obecnych, niezależnie od strony.">
           Wyślij obecnym
         </Button>
       </div>
-      <p>Grupowanie dotyczy bieżącej strony uczestników. Pełne składy znajdziesz w widoku „Drużyny”.</p>
+      <p className="text-sm text-muted-foreground">Grupowanie dotyczy bieżącej strony uczestników. Pełne składy znajdziesz w widoku „Drużyny”.</p>
       <AttendancePagedList hackathonPublicId={hackathonPublicId} loadPage={getAttendanceParticipants}
         label="Lista uczestników" emptyMessage="Brak zaakceptowanych uczestników.">
         {(items) => (

@@ -6,12 +6,12 @@ export function AttendanceTeamsList({ hackathonPublicId }: { hackathonPublicId: 
     <AttendancePagedList hackathonPublicId={hackathonPublicId} loadPage={getAttendanceTeams}
       label="Lista drużyn" emptyMessage="Brak drużyn.">
       {(teams) => (
-        <div className="attendance-team-list">
+        <div className="grid gap-4">
           {teams.map((team) => (
-            <section className="attendance-team-group" key={team.public_id} aria-label={`Drużyna ${team.name}`}>
-              <h2>{team.name}</h2>
-              {team.participants.length === 0 ? <p>Brak zaakceptowanych członków.</p> : (
-                <ul>{team.participants.map((member) => <li key={member.public_id}>{member.name}</li>)}</ul>
+            <section className="rounded-lg border border-border p-4" key={team.public_id} aria-label={`Drużyna ${team.name}`}>
+              <h2 className="mb-2 text-base font-semibold tracking-tight">{team.name}</h2>
+              {team.participants.length === 0 ? <p className="text-sm text-muted-foreground">Brak zaakceptowanych członków.</p> : (
+                <ul className="list-disc space-y-1 pl-5 text-sm">{team.participants.map((member) => <li key={member.public_id}>{member.name}</li>)}</ul>
               )}
             </section>
           ))}

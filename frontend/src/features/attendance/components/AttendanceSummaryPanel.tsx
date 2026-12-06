@@ -36,16 +36,16 @@ function SummaryContent({ hackathonPublicId }: { hackathonPublicId: string }) {
   }, [hackathonPublicId, version])
 
   return (
-    <section aria-label="Podsumowanie uczestnictwa">
-      <h2>Podsumowanie</h2>
+    <section className="space-y-4" aria-label="Podsumowanie uczestnictwa">
+      <h2 className="text-lg font-semibold tracking-tight">Podsumowanie</h2>
       {loading && <Spinner label="Ładowanie podsumowania…" />}
       {error && <Alert variant="error">{error}</Alert>}
       {summary && (
-        <dl>
-          <div><dt>Zaakceptowani</dt><dd>{summary.accepted}</dd></div>
-          <div><dt>Obecni</dt><dd>{summary.present}</dd></div>
-          <div><dt>Nieobecni (bez potwierdzenia)</dt><dd>{summary.absent}</dd></div>
-          <div><dt>Drużyny z zaakceptowanymi uczestnikami</dt><dd>{summary.teams}</dd></div>
+        <dl className="grid gap-2 sm:grid-cols-2">
+          <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-2.5"><dt className="text-sm text-muted-foreground">Zaakceptowani</dt><dd className="font-semibold">{summary.accepted}</dd></div>
+          <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-2.5"><dt className="text-sm text-muted-foreground">Obecni</dt><dd className="font-semibold">{summary.present}</dd></div>
+          <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-2.5"><dt className="text-sm text-muted-foreground">Nieobecni (bez potwierdzenia)</dt><dd className="font-semibold">{summary.absent}</dd></div>
+          <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-2.5"><dt className="text-sm text-muted-foreground">Drużyny z zaakceptowanymi uczestnikami</dt><dd className="font-semibold">{summary.teams}</dd></div>
         </dl>
       )}
       <Button variant="ghost" disabled={loading} onClick={() => setVersion((value) => value + 1)}>

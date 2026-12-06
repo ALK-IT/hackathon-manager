@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #f2f5ff;
+  --foreground: #030928;
+  --card: #ffffff;
+  --card-foreground: #030928;
+  --popover: #ffffff;
+  --popover-foreground: #030928;
+  --primary: #b4865e;
+  --primary-hover: #162447;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f5ff;
+  --secondary-foreground: #030928;
+  --muted: #f2f5ff;
+  --muted-foreground: #878787;
+  --accent: #f2f5ff;
+  --accent-foreground: #162447;
+  --destructive: #a00332;
+  --destructive-foreground: #ffffff;
+  --success: #22a06b;
+  --success-foreground: #0c5c3d;
+  --warning: #d99000;
+  --warning-foreground: #7a5200;
+  --border: #e0e5f2;
+  --input: #c9cfde;
+  --ring: #b4865e;
+  --radius: 0.375rem;
+}
+
+.dark {
+  --background: #0d1b3e;
+  --foreground: #f2f5ff;
+  --card: #162447;
+  --card-foreground: #f2f5ff;
+  --popover: #162447;
+  --popover-foreground: #f2f5ff;
+  --primary: #b4865e;
+  --primary-hover: #d3a67c;
+  --primary-foreground: #ffffff;
+  --secondary: #162447;
+  --secondary-foreground: #f2f5ff;
+  --muted: #162447;
+  --muted-foreground: #b1b1b1;
+  --accent: #162447;
+  --accent-foreground: #f2f5ff;
+  --destructive: #ff5f5e;
+  --destructive-foreground: #ffffff;
+  --success: #22a06b;
+  --success-foreground: #86e0b8;
+  --warning: #d99000;
+  --warning-foreground: #fcd34d;
+  --border: #1f2d52;
+  --input: #2a3a66;
+  --ring: #b4865e;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
+  --font-sans: 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    margin: 0;
+  }
+  a {
+    color: #004fa3;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-bold uppercase tracking-wide text-foreground;
+  }
+  ::selection {
+    background: #b4865e;
+    color: #ffffff;
+  }
+}

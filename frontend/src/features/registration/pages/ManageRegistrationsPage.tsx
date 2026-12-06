@@ -85,19 +85,26 @@ export function ManageRegistrationsPage() {
   }
 
   return (
-    <main className="app-page">
-      <Link to="/hackathons">{t.backToHackathons}</Link>
-      <h1>{t.applications}</h1>
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">{t.applications}</h1>
+        <Link
+          to="/hackathons"
+          className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          {t.backToHackathons}
+        </Link>
+      </div>
       {loading && <Spinner label={t.loadingApplications} />}
       {loadError && <Alert variant="error">{loadError}</Alert>}
       {actionError && <Alert variant="error">{actionError}</Alert>}
-      {!loading && registrations.length === 0 && <p>{t.noApplications}</p>}
-      <div className="hackathon-details-stack">
+      {!loading && registrations.length === 0 && <p className="text-sm text-muted-foreground">{t.noApplications}</p>}
+      <div className="grid gap-6">
         {registrations.length > 0 && (
-          <Card>
-            <ul>
+          <Card className="p-6">
+            <ul className="grid gap-3">
               {registrations.map((registration) => (
-                <li key={registration.public_id}>
+                <li key={registration.public_id} className="flex flex-wrap items-center gap-2 text-sm">
                   {registration.user.name}
                   {registration.team && ` (${registration.team.name})`} —{' '}
                   {labels[registration.status]}{' '}
@@ -111,7 +118,7 @@ export function ManageRegistrationsPage() {
                 </li>
               ))}
             </ul>
-            <nav aria-label={t.applicationsPagination}>
+            <nav aria-label={t.applicationsPagination} className="mt-4 flex flex-wrap items-center gap-3">
               <Button
                 type="button"
                 variant="ghost"
@@ -133,38 +140,40 @@ export function ManageRegistrationsPage() {
           </Card>
         )}
         {selected && (
-          <Card>
-            <h2>{selected.user.name}</h2>
-            <p>{selected.user.email}</p>
-            <p>{t.status}: {labels[selected.status]}</p>
-            {selected.team && <p>{t.team}: {selected.team.name}</p>}
-            <h3>{t.answers}</h3>
-            {selected.answers.length === 0 && <p>{t.noAnswers}</p>}
+          <Card className="grid gap-3 p-6">
+            <h2 className="text-xl font-semibold">{selected.user.name}</h2>
+            <p className="text-sm text-muted-foreground">{selected.user.email}</p>
+            <p className="text-sm text-muted-foreground">{t.status}: {labels[selected.status]}</p>
+            {selected.team && <p className="text-sm text-muted-foreground">{t.team}: {selected.team.name}</p>}
+            <h3 className="font-medium">{t.answers}</h3>
+            {selected.answers.length === 0 && <p className="text-sm text-muted-foreground">{t.noAnswers}</p>}
             {selected.answers.map((answer) => (
-              <div key={answer.question.public_id}>
-                <strong>{answer.question.content}</strong>
-                <p>{answer.content}</p>
+              <div key={answer.question.public_id} className="grid gap-1">
+                <strong className="text-sm">{answer.question.content}</strong>
+                <p className="text-sm text-muted-foreground">{answer.content}</p>
               </div>
             ))}
-            <Button
-              type="button"
-              disabled={
-                updating || statusChangesLocked || selected.status === 'accepted'
-              }
-              onClick={() => changeStatus('accepted')}
-            >
-              {t.accept}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={
-                updating || statusChangesLocked || selected.status === 'rejected'
-              }
-              onClick={() => changeStatus('rejected')}
-            >
-              {t.reject}
-            </Button>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                disabled={
+                  updating || statusChangesLocked || selected.status === 'accepted'
+                }
+                onClick={() => changeStatus('accepted')}
+              >
+                {t.accept}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={
+                  updating || statusChangesLocked || selected.status === 'rejected'
+                }
+                onClick={() => changeStatus('rejected')}
+              >
+                {t.reject}
+              </Button>
+            </div>
           </Card>
         )}
       </div>
