@@ -1,4 +1,4 @@
-# SPEC-031: Kategorie konkursowe hackathonu z terminami zgłoszeń
+# SPEC-032: Kategorie konkursowe hackathonu z terminami zgłoszeń
 
 **Status:** Zaimplementowany
 **Data:** 2026-12-05
