@@ -120,8 +120,7 @@ class NotificationService:
             kind=SIGNUP_PROMOTED_KIND,
             title=item_title[:255],
             message=(
-                f"Zwolniło się miejsce na: {item_title} "
-                f"({hackathon_name}) - jesteś zapisany."
+                f"Zwolniło się miejsce na: {item_title} " f"({hackathon_name}) - jesteś zapisany."
             ),
             target_url=f"/hackathons/{hackathon_public_id}",
         )

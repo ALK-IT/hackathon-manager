@@ -1,6 +1,5 @@
 import io
-import uuid
-from datetime import UTC, datetime
+from datetime import UTC
 
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.pdfgen import canvas
@@ -63,10 +62,7 @@ def build_certificate_pdf(certificate: Certificate) -> bytes:
     pdf.drawCentredString(
         width / 2,
         90,
-        (
-            f"Wystawiono / Issued: "
-            f"{certificate.issued_at.astimezone(UTC).date().isoformat()}"
-        ),
+        (f"Wystawiono / Issued: " f"{certificate.issued_at.astimezone(UTC).date().isoformat()}"),
     )
     pdf.drawCentredString(
         width / 2,

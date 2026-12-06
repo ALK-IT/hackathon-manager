@@ -61,10 +61,7 @@ async def list_surveys(
         current_user,
     )
     return SurveyListResponse(
-        items=[
-            _to_response(survey, responses_count=count)
-            for survey, count in entries
-        ]
+        items=[_to_response(survey, responses_count=count) for survey, count in entries]
     )
 
 

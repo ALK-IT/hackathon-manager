@@ -47,9 +47,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["hackathon_id"], ["hackathons.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        "ix_surveys_public_id", "surveys", ["public_id"], unique=True
-    )
+    op.create_index("ix_surveys_public_id", "surveys", ["public_id"], unique=True)
     op.create_index("ix_surveys_hackathon_id", "surveys", ["hackathon_id"])
 
     op.create_table(

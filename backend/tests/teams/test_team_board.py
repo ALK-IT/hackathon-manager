@@ -99,9 +99,7 @@ async def test_team_board_application_flow(
     await session.commit()
 
     force_authenticate(applicant)
-    empty_board = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/teams/board"
-    )
+    empty_board = await api_client.get(f"/api/hackathons/{hackathon.public_id}/teams/board")
     assert empty_board.json()["items"] == []
 
     force_authenticate(organizer)
@@ -113,9 +111,7 @@ async def test_team_board_application_flow(
     assert recruiting.json()["recruiting"] is True
 
     force_authenticate(applicant)
-    board = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/teams/board"
-    )
+    board = await api_client.get(f"/api/hackathons/{hackathon.public_id}/teams/board")
     assert board.json()["items"][0]["name"] == "Alpha"
     assert board.json()["items"][0]["free_seats"] == 1
 
@@ -148,9 +144,7 @@ async def test_team_board_application_flow(
     assert accepted.json()["status"] == "accepted"
 
     registration = (
-        await session.scalars(
-            select(Registration).where(Registration.user_id == applicant.id)
-        )
+        await session.scalars(select(Registration).where(Registration.user_id == applicant.id))
     ).one()
     assert registration.team_id == team.id
 

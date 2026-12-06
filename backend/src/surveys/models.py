@@ -13,9 +13,9 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy import text as sa_text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import text as sa_text
 
 from src.models import Base
 
@@ -26,9 +26,7 @@ if TYPE_CHECKING:
 
 class Survey(Base):
     __tablename__ = "surveys"
-    __table_args__ = (
-        Index("ix_surveys_public_id", "public_id", unique=True),
-    )
+    __table_args__ = (Index("ix_surveys_public_id", "public_id", unique=True),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     public_id: Mapped[uuid.UUID] = mapped_column(

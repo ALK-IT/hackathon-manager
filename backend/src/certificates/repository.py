@@ -15,15 +15,11 @@ class CertificateRepository:
 
     async def existing_pairs(self, hackathon_id: int) -> set[int]:
         result = await self.session.scalars(
-            select(Certificate.user_id).where(
-                Certificate.hackathon_id == hackathon_id
-            )
+            select(Certificate.user_id).where(Certificate.hackathon_id == hackathon_id)
         )
         return set(result.all())
 
-    async def eligible_registrations(
-        self, hackathon_id: int
-    ) -> list[Registration]:
+    async def eligible_registrations(self, hackathon_id: int) -> list[Registration]:
         result = await self.session.scalars(
             select(Registration)
             .where(

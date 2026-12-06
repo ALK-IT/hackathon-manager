@@ -36,14 +36,10 @@ class CertificateService:
             hackathon_public_id,
             current_user,
         )
-        registrations = await self.repository.eligible_registrations(
-            hackathon.id
-        )
+        registrations = await self.repository.eligible_registrations(hackathon.id)
         existing = await self.repository.existing_pairs(hackathon.id)
         pending = [
-            registration
-            for registration in registrations
-            if registration.user_id not in existing
+            registration for registration in registrations if registration.user_id not in existing
         ]
         certificates = [
             Certificate(
@@ -83,9 +79,7 @@ class CertificateService:
         return await self.repository.list_for_user(current_user.id)
 
     async def get_detail(self, certificate_public_id: uuid.UUID) -> Certificate:
-        certificate = await self.repository.get_by_public_id(
-            certificate_public_id
-        )
+        certificate = await self.repository.get_by_public_id(certificate_public_id)
         if certificate is None:
             raise CertificateNotFoundError()
         return certificate
@@ -111,19 +105,14 @@ class CertificateService:
         current_user: User,
     ) -> list[CertificateResponse]:
         certificates = await self.list_for_user(current_user)
-        return [
-            CertificateResponse.model_validate(certificate)
-            for certificate in certificates
-        ]
+        return [CertificateResponse.model_validate(certificate) for certificate in certificates]
 
     async def _get_managed_hackathon(
         self,
         public_id: uuid.UUID,
         current_user: User,
     ):
-        hackathon = await self.hackathon_repository.get_active_by_public_id(
-            public_id
-        )
+        hackathon = await self.hackathon_repository.get_active_by_public_id(public_id)
         if hackathon is None:
             raise HackathonNotFoundError()
         if not can_manage_hackathon(hackathon, current_user):

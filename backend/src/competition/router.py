@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Response, status
 
-from src.auth.dependencies import get_current_user
+from src.auth.dependencies import get_current_user, get_optional_current_user
 from src.auth.models import User
 from src.common.localization import normalize_language
 from src.competition.dependencies import get_competition_service
@@ -31,12 +31,12 @@ router = APIRouter(
 @router.get("", response_model=list[CompetitionCategoryResponse])
 async def list_categories(
     hackathon_public_id: uuid.UUID,
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User | None, Depends(get_optional_current_user)],
     service: Annotated[CompetitionService, Depends(get_competition_service)],
     accept_language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ) -> list[CompetitionCategoryResponse]:
     categories = await service.list_categories(hackathon_public_id, current_user)
-    lang = normalize_language(accept_language or current_user.language)
+    lang = normalize_language(accept_language or (current_user.language if current_user else None))
     return [CompetitionCategoryResponse.from_category(category, lang) for category in categories]
 
 

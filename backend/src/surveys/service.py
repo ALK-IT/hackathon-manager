@@ -6,11 +6,10 @@ from src.auth.models import User
 from src.hackathons.access import can_manage_hackathon
 from src.hackathons.exceptions import HackathonNotFoundError
 from src.hackathons.repository import HackathonRepository
-from src.registration.models import Registration, RegistrationStatus
 from src.surveys.exceptions import (
     SurveyAlreadyAnsweredError,
-    SurveyInvalidAnswersError,
     SurveyClosedError,
+    SurveyInvalidAnswersError,
     SurveyNotFoundError,
     SurveyNotParticipantError,
 )
@@ -99,19 +98,14 @@ class SurveyService:
             current_user,
         )
         surveys = await self.repository.list_by_hackathon(hackathon.id)
-        counts = await self.repository.response_counts(
-            [survey.id for survey in surveys]
-        )
+        counts = await self.repository.response_counts([survey.id for survey in surveys])
         return [(survey, counts.get(survey.id, 0)) for survey in surveys]
 
     async def list_open_for_user(self, user: User) -> list[Survey]:
         return await self.repository.list_for_user(user.id)
 
     async def user_answered(self, survey: Survey, user: User) -> bool:
-        return (
-            await self.repository.get_user_response(survey.id, user.id)
-            is not None
-        )
+        return await self.repository.get_user_response(survey.id, user.id) is not None
 
     async def submit_response(
         self,
@@ -128,9 +122,7 @@ class SurveyService:
             survey.hackathon_id, current_user.id
         ):
             raise SurveyNotParticipantError()
-        if await self.repository.get_user_response(
-            survey.id, current_user.id
-        ) is not None:
+        if await self.repository.get_user_response(survey.id, current_user.id) is not None:
             raise SurveyAlreadyAnsweredError()
         self._validate_answers(survey, data)
         response = SurveyResponse(
@@ -153,9 +145,7 @@ class SurveyService:
     ) -> SurveyResults:
         survey = await self._get_managed_survey(survey_public_id, current_user)
         responses = await self.repository.list_responses(survey.id)
-        questions = [
-            SurveyQuestion(**question) for question in survey.questions
-        ]
+        questions = [SurveyQuestion(**question) for question in survey.questions]
         question_results = []
         for index, question in enumerate(questions):
             answers = [
@@ -172,16 +162,12 @@ class SurveyService:
                     SurveyQuestionResult(
                         question=question.question,
                         type=question.type,
-                        average=(
-                            round(sum(values) / len(values), 2) if values else None
-                        ),
+                        average=(round(sum(values) / len(values), 2) if values else None),
                         distribution=distribution,
                     )
                 )
             else:
-                texts = [
-                    value for value in answers if isinstance(value, str) and value
-                ]
+                texts = [value for value in answers if isinstance(value, str) and value]
                 question_results.append(
                     SurveyQuestionResult(
                         question=question.question,
@@ -220,9 +206,7 @@ class SurveyService:
         hackathon = await self.hackathon_repository.get_active_by_public_id(
             survey.hackathon.public_id
         )
-        if hackathon is None or not can_manage_hackathon(
-            hackathon, current_user
-        ):
+        if hackathon is None or not can_manage_hackathon(hackathon, current_user):
             raise TeamPermissionDeniedError()
         return survey
 
@@ -231,9 +215,7 @@ class SurveyService:
         public_id: uuid.UUID,
         current_user: User,
     ):
-        hackathon = await self.hackathon_repository.get_active_by_public_id(
-            public_id
-        )
+        hackathon = await self.hackathon_repository.get_active_by_public_id(public_id)
         if hackathon is None:
             raise HackathonNotFoundError()
         if not can_manage_hackathon(hackathon, current_user):

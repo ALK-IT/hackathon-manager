@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Response, status
 
-from src.auth.dependencies import get_current_user
+from src.auth.dependencies import get_current_user, get_optional_current_user
 from src.auth.models import User
 from src.common.localization import normalize_language
 from src.schedule.dependencies import get_schedule_service
@@ -26,12 +26,12 @@ router = APIRouter(
 @router.get("", response_model=list[ScheduleItemResponse])
 async def list_schedule_items(
     hackathon_public_id: uuid.UUID,
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User | None, Depends(get_optional_current_user)],
     service: Annotated[ScheduleService, Depends(get_schedule_service)],
     accept_language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ) -> list[ScheduleItemResponse]:
     items = await service.list_items(hackathon_public_id, current_user)
-    lang = normalize_language(accept_language or current_user.language)
+    lang = normalize_language(accept_language or (current_user.language if current_user else None))
     return [
         ScheduleItemResponse.from_item(item, getattr(item, "signups_count", 0), lang)
         for item in items
@@ -80,7 +80,7 @@ async def delete_schedule_item(
 @router.get("/schedule.ics")
 async def export_schedule_ics(
     hackathon_public_id: uuid.UUID,
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User | None, Depends(get_optional_current_user)],
     service: Annotated[ScheduleService, Depends(get_schedule_service)],
 ) -> Response:
     ics = await service.build_ics(hackathon_public_id)

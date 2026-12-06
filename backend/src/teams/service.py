@@ -17,7 +17,6 @@ from src.teams.exceptions import (
     TeamApplicationClosedError,
     TeamApplicationExistsError,
     TeamApplicationNotFoundError,
-    TeamNotRecruitingError,
     TeamChangeLockedError,
     TeamDeletionBlockedError,
     TeamFullError,
@@ -25,6 +24,7 @@ from src.teams.exceptions import (
     TeamMemberMismatchError,
     TeamNameAlreadyExistsError,
     TeamNotFoundError,
+    TeamNotRecruitingError,
     TeamPermissionDeniedError,
     TeamsDisabledError,
 )
@@ -359,10 +359,7 @@ class TeamService:
             raise TeamNotRecruitingError()
         if await self.repository.count_active_members(team.id) >= hackathon.max_team_size:
             raise TeamFullError()
-        if (
-            await self.repository.get_application(team.id, current_user.id)
-            is not None
-        ):
+        if await self.repository.get_application(team.id, current_user.id) is not None:
             raise TeamApplicationExistsError()
         registration = await self.repository.get_registration_by_user_and_hackathon(
             current_user.id, hackathon.id
@@ -425,9 +422,7 @@ class TeamService:
         if datetime.now(UTC) >= hackathon.end_date:
             raise TeamChangeLockedError()
         team = await self._get_team(team_public_id, hackathon.id)
-        application = await self.repository.get_application_by_public_id(
-            application_public_id
-        )
+        application = await self.repository.get_application_by_public_id(application_public_id)
         if application is None or application.team_id != team.id:
             raise TeamApplicationNotFoundError()
         if application.status is not TeamApplicationStatus.PENDING:
@@ -450,10 +445,7 @@ class TeamService:
         application: TeamApplication,
     ) -> None:
         await self.repository.lock_teams([team.id])
-        if (
-            await self.repository.count_active_members(team.id)
-            >= hackathon.max_team_size
-        ):
+        if await self.repository.count_active_members(team.id) >= hackathon.max_team_size:
             raise TeamFullError()
         registration = await self.repository.get_registration_by_user_and_hackathon(
             application.user_id, hackathon.id
@@ -484,7 +476,9 @@ class TeamService:
         team_public_id: uuid.UUID,
         hackathon_id: int,
     ) -> Team:
-        team = await self.repository.get_team_in_hackathon_by_public_id(team_public_id, hackathon_id)
+        team = await self.repository.get_team_in_hackathon_by_public_id(
+            team_public_id, hackathon_id
+        )
         if team is None:
             raise TeamNotFoundError()
         return team

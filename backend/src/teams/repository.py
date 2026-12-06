@@ -170,9 +170,7 @@ class TeamRepository:
         await self.session.delete(team)
         await self.session.flush()
 
-    async def list_recruiting_with_counts(
-        self, hackathon_id: int
-    ) -> list[tuple[Team, int]]:
+    async def list_recruiting_with_counts(self, hackathon_id: int) -> list[tuple[Team, int]]:
         counts = (
             select(
                 Registration.team_id,
@@ -180,9 +178,7 @@ class TeamRepository:
             )
             .where(
                 Registration.team_id.is_not(None),
-                Registration.status.in_(
-                    [RegistrationStatus.PENDING, RegistrationStatus.ACCEPTED]
-                ),
+                Registration.status.in_([RegistrationStatus.PENDING, RegistrationStatus.ACCEPTED]),
             )
             .group_by(Registration.team_id)
             .subquery()
@@ -209,9 +205,7 @@ class TeamRepository:
             )
         )
 
-    async def get_application(
-        self, team_id: int, user_id: int
-    ) -> TeamApplication | None:
+    async def get_application(self, team_id: int, user_id: int) -> TeamApplication | None:
         return await self.session.scalar(
             select(TeamApplication).where(
                 TeamApplication.team_id == team_id,
@@ -228,9 +222,7 @@ class TeamRepository:
             .options(selectinload(TeamApplication.user))
         )
 
-    async def list_applications_with_users(
-        self, team_id: int
-    ) -> list[TeamApplication]:
+    async def list_applications_with_users(self, team_id: int) -> list[TeamApplication]:
         result = await self.session.scalars(
             select(TeamApplication)
             .where(TeamApplication.team_id == team_id)

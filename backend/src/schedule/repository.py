@@ -102,9 +102,7 @@ class ScheduleRepository:
         )
         return int(result or 0) + 1
 
-    async def first_waitlisted_for_update(
-        self, item_id: int
-    ) -> ScheduleSignup | None:
+    async def first_waitlisted_for_update(self, item_id: int) -> ScheduleSignup | None:
         result = await self.session.scalars(
             select(ScheduleSignup)
             .where(

@@ -156,9 +156,7 @@ async def test_survey_full_flow(
     )
     assert closed.status_code == 200
 
-    listed = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/surveys"
-    )
+    listed = await api_client.get(f"/api/hackathons/{hackathon.public_id}/surveys")
     assert listed.json()["items"][0]["responses_count"] == 1
 
     deleted = await api_client.delete(f"/api/surveys/{survey_id}")
@@ -198,7 +196,5 @@ async def test_survey_closed_for_submissions(
     assert closed.json()["error_code"] == "SURVEY_CLOSED"
 
     force_authenticate(participant)
-    forbidden_results = await api_client.get(
-        f"/api/surveys/{survey_id}/results"
-    )
+    forbidden_results = await api_client.get(f"/api/surveys/{survey_id}/results")
     assert forbidden_results.status_code == 403

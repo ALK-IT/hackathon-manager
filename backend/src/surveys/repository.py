@@ -38,13 +38,9 @@ class SurveyRepository:
                     select(Survey)
                     .join(
                         Registration,
-                        (
-                            Registration.hackathon_id == Survey.hackathon_id
-                        )
+                        (Registration.hackathon_id == Survey.hackathon_id)
                         & (Registration.user_id == user_id)
-                        & (
-                            Registration.status == RegistrationStatus.ACCEPTED
-                        ),
+                        & (Registration.status == RegistrationStatus.ACCEPTED),
                     )
                     .where(Survey.is_open.is_(True))
                     .order_by(Survey.created_at, Survey.id)
@@ -65,9 +61,7 @@ class SurveyRepository:
         )
         return {survey_id: count for survey_id, count in result.all()}
 
-    async def get_user_response(
-        self, survey_id: int, user_id: int
-    ) -> SurveyResponse | None:
+    async def get_user_response(self, survey_id: int, user_id: int) -> SurveyResponse | None:
         return await self.session.scalar(
             select(SurveyResponse).where(
                 SurveyResponse.survey_id == survey_id,
@@ -86,9 +80,7 @@ class SurveyRepository:
             ).all()
         )
 
-    async def has_accepted_registration(
-        self, hackathon_id: int, user_id: int
-    ) -> bool:
+    async def has_accepted_registration(self, hackathon_id: int, user_id: int) -> bool:
         return (
             await self.session.scalar(
                 select(func.count(Registration.id)).where(

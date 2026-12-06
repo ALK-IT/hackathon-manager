@@ -1,9 +1,9 @@
 from fastapi import APIRouter
 
 from src.articles.router import router as articles_router
-from src.certificates.router import router as certificates_router
 from src.attendance.router import router as attendance_router
 from src.auth.router import router as auth_router
+from src.certificates.router import router as certificates_router
 from src.competition.router import router as competition_router
 from src.hackathon_tasks.router import router as tasks_router
 from src.hackathons.router import router as hackathons_router
@@ -13,8 +13,8 @@ from src.notifications.router import router as notifications_router
 from src.registration.router import router as registration_router
 from src.resources.router import router as resources_router
 from src.schedule.router import router as schedule_router
-from src.surveys.router import router as surveys_router
 from src.stats.router import router as stats_router
+from src.surveys.router import router as surveys_router
 from src.system.router import router as system_router
 from src.teams.router import router as teams_router
 

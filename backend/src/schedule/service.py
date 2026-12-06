@@ -12,7 +12,6 @@ from src.notifications.service import NotificationService
 from src.schedule.exceptions import (
     InvalidScheduleItemError,
     ScheduleAlreadySignedUpError,
-    ScheduleItemFullError,
     ScheduleItemNotFoundError,
     SchedulePermissionDeniedError,
     ScheduleSignupClosedError,
@@ -39,7 +38,7 @@ class ScheduleService:
     async def list_items(
         self,
         hackathon_public_id: uuid.UUID,
-        current_user: User,
+        current_user: User | None,
     ) -> list[ScheduleItem]:
         hackathon = await self._get_hackathon(hackathon_public_id)
         items = await self.repository.list_by_hackathon_id(hackathon.id)
@@ -243,9 +242,7 @@ class ScheduleService:
         signup = ScheduleSignup(
             item_id=item.id,
             user_id=current_user.id,
-            status=(
-                SignupStatus.WAITLISTED if waitlisted else SignupStatus.SIGNED_UP
-            ),
+            status=(SignupStatus.WAITLISTED if waitlisted else SignupStatus.SIGNED_UP),
             position=position,
         )
         try:
@@ -269,10 +266,7 @@ class ScheduleService:
             raise ScheduleSignupNotFoundError()
         try:
             await self.repository.delete_signup(signup)
-            if (
-                signup.status == SignupStatus.SIGNED_UP
-                and item.capacity is not None
-            ):
+            if signup.status == SignupStatus.SIGNED_UP and item.capacity is not None:
                 await self._promote_first_waitlisted(item, hackathon)
             await self.repository.commit()
         except SQLAlchemyError:

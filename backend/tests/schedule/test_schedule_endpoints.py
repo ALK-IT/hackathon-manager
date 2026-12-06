@@ -293,7 +293,7 @@ async def test_schedule_signup_flow_with_capacity(
         f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signups"
     )
     assert signups.status_code == 200
-    assert [u["email"] for u in signups.json()["items"]][0].endswith("other@example.com")
+    assert next(u["email"] for u in signups.json()["items"]).endswith("other@example.com")
     assert signups.json()["items"][0]["status"] == "signed_up"
 
     force_authenticate(other)
@@ -409,7 +409,5 @@ async def test_schedule_waitlist_promotes_on_cancel(
     assert signups.json()["items"][0]["email"].endswith("second@example.com")
     assert signups.json()["items"][0]["status"] == "signed_up"
 
-    listed = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/schedule"
-    )
+    listed = await api_client.get(f"/api/hackathons/{hackathon.public_id}/schedule")
     assert listed.json()[0]["signups_count"] == 1

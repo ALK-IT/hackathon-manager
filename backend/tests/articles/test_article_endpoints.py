@@ -317,7 +317,5 @@ async def test_announcement_is_published_immediately(
     )
     await session.commit()
     force_authenticate(participant)
-    listed = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/articles"
-    )
+    listed = await api_client.get(f"/api/hackathons/{hackathon.public_id}/articles")
     assert [a["public_id"] for a in listed.json()] == [body["public_id"]]

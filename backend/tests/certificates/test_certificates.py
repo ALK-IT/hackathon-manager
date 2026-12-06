@@ -114,9 +114,7 @@ async def test_certificate_generation_and_public_pdf(
     assert generated.json()["created"] == 1
     assert generated.json()["skipped"] == 0
 
-    listed = await api_client.get(
-        f"/api/hackathons/{hackathon.public_id}/certificates"
-    )
+    listed = await api_client.get(f"/api/hackathons/{hackathon.public_id}/certificates")
     assert listed.status_code == 200
     items = listed.json()["items"]
     assert len(items) == 1
@@ -140,11 +138,8 @@ async def test_certificate_generation_and_public_pdf(
     assert pdf.status_code == 200
     assert pdf.headers["content-type"] == "application/pdf"
     assert pdf.content.startswith(b"%PDF-")
-    assert b"Certificate Hackathon" not in pdf.content or True
 
-    missing = await api_client.get(
-        f"/api/certificates/{uuid.uuid4()}/pdf"
-    )
+    missing = await api_client.get(f"/api/certificates/{uuid.uuid4()}/pdf")
     assert missing.status_code == 404
     assert missing.json()["error_code"] == "CERTIFICATE_NOT_FOUND"
 
