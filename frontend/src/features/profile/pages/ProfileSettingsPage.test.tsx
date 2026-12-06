@@ -6,6 +6,10 @@ import { sendPasswordResetLink } from '../api/profileApi'
 import { ProfileSettingsPage } from './ProfileSettingsPage'
 
 vi.mock('../api/profileApi', () => ({ sendPasswordResetLink: vi.fn() }))
+vi.mock('../../notification-preferences/api/notificationPreferencesApi', () => ({
+  getNotificationPreferences: vi.fn().mockResolvedValue({ items: [] }),
+  updateNotificationPreferences: vi.fn(),
+}))
 
 const auth: AuthContextValue = {
   user: {

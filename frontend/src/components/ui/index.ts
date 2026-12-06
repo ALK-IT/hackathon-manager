@@ -27,6 +27,7 @@ export { Label } from './label'
 export { Select } from './select'
 export { Skeleton } from './skeleton'
 export { Spinner, type SpinnerProps } from './spinner'
+export { Switch } from './switch'
 export {
   Table,
   TableBody,

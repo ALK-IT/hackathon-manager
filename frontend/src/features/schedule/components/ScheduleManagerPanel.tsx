@@ -1,13 +1,26 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Alert, Button, Label, Select, Spinner, Textarea } from '../../../components/ui'
+import {
+  Alert,
+  Badge,
+  Button,
+  Label,
+  Select,
+  Spinner,
+  Switch,
+  Textarea,
+} from '../../../components/ui'
 import { FormField } from '../../auth/components/FormField'
+import { LocalizedFieldTabs } from '../../../common/LocalizedFieldTabs'
+import { hasEnTranslation } from '../../../common/localization'
 import {
   createScheduleItem,
   deleteScheduleItem,
+  downloadScheduleIcs,
   getSchedule,
+  listScheduleSignups,
   updateScheduleItem,
 } from '../api/scheduleApi'
-import type { ScheduleItem, ScheduleItemKind } from '../types'
+import type { ScheduleItem, ScheduleItemKind, ScheduleSignupUser } from '../types'
 import { useTranslation } from '../../../i18n/useTranslation'
 import {
   SCHEDULE_KINDS,
@@ -34,15 +47,25 @@ export function ScheduleManagerPanel({ hackathonPublicId }: ScheduleManagerPanel
   const [loadError, setLoadError] = useState<string | null>(null)
   const [requestVersion, setRequestVersion] = useState(0)
   const [title, setTitle] = useState('')
+  const [titleEn, setTitleEn] = useState('')
   const [description, setDescription] = useState('')
+  const [descriptionEn, setDescriptionEn] = useState('')
   const [startsAt, setStartsAt] = useState('')
   const [endsAt, setEndsAt] = useState('')
   const [location, setLocation] = useState('')
   const [kind, setKind] = useState<ScheduleItemKind>('talk')
+  const [capacity, setCapacity] = useState('')
+  const [registrationOpens, setRegistrationOpens] = useState(true)
   const [editingItemId, setEditingItemId] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [signupsItem, setSignupsItem] = useState<ScheduleItem | null>(null)
+  const [signups, setSignups] = useState<ScheduleSignupUser[]>([])
+  const [isSignupsLoading, setIsSignupsLoading] = useState(false)
+  const [signupsError, setSignupsError] = useState<string | null>(null)
+  const [icsError, setIcsError] = useState<string | null>(null)
+  const [isDownloadingIcs, setIsDownloadingIcs] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -69,12 +92,22 @@ export function ScheduleManagerPanel({ hackathonPublicId }: ScheduleManagerPanel
     event.preventDefault()
     const normalizedTitle = title.trim()
     const normalizedLocation = location.trim()
+    const normalizedCapacity = capacity.trim()
 
     if (!normalizedTitle || !startsAt || !endsAt) {
       setSubmitError(
         language === 'en'
           ? 'Enter the title, start and end times.'
           : 'Uzupełnij tytuł oraz godzinę początku i końca.',
+      )
+      return
+    }
+
+    if (normalizedCapacity && (!Number.isInteger(Number(normalizedCapacity)) || Number(normalizedCapacity) < 1)) {
+      setSubmitError(
+        language === 'en'
+          ? 'Capacity must be a whole number of at least 1.'
+          : 'Limit miejsc musi być liczbą całkowitą większą od 0.',
       )
       return
     }
@@ -96,10 +129,14 @@ export function ScheduleManagerPanel({ hackathonPublicId }: ScheduleManagerPanel
       const payload = {
         title: normalizedTitle,
         description: description.trim() || undefined,
+        title_en: titleEn.trim() || undefined,
+        description_en: descriptionEn.trim() || undefined,
         starts_at: new Date(startsAt).toISOString(),
         ends_at: new Date(endsAt).toISOString(),
         location: normalizedLocation || undefined,
         kind,
+        capacity: normalizedCapacity ? Number(normalizedCapacity) : undefined,
+        registration_opens: registrationOpens,
       }
       const saved = editingItemId
         ? await updateScheduleItem(hackathonPublicId, editingItemId, payload)
@@ -131,22 +168,30 @@ export function ScheduleManagerPanel({ hackathonPublicId }: ScheduleManagerPanel
 
   function resetForm() {
     setTitle('')
+    setTitleEn('')
     setDescription('')
+    setDescriptionEn('')
     setStartsAt('')
     setEndsAt('')
     setLocation('')
     setKind('talk')
+    setCapacity('')
+    setRegistrationOpens(true)
     setEditingItemId(null)
   }
 
   function startEditing(item: ScheduleItem) {
     setEditingItemId(item.public_id)
     setTitle(item.title)
+    setTitleEn(item.title_en ?? '')
     setDescription(item.description ?? '')
+    setDescriptionEn(item.description_en ?? '')
     setStartsAt(toLocalDateTime(item.starts_at))
     setEndsAt(toLocalDateTime(item.ends_at))
     setLocation(item.location ?? '')
     setKind(item.kind)
+    setCapacity(item.capacity !== null ? String(item.capacity) : '')
+    setRegistrationOpens(item.registration_opens)
     setSubmitError(null)
     setSuccessMessage(null)
   }
@@ -171,11 +216,51 @@ export function ScheduleManagerPanel({ hackathonPublicId }: ScheduleManagerPanel
     }
   }
 
+  async function handleShowSignups(item: ScheduleItem) {
+    setSignupsItem(item)
+    setSignups([])
+    setSignupsError(null)
+    setIsSignupsLoading(true)
+
+    try {
+      const data = await listScheduleSignups(hackathonPublicId, item.public_id)
+      setSignups(data.items)
+    } catch {
+      setSignupsError(
+        language === 'en' ? 'Could not load signups.' : 'Nie udało się pobrać zapisów.',
+      )
+    } finally {
+      setIsSignupsLoading(false)
+    }
+  }
+
+  async function handleDownloadIcs() {
+    setIsDownloadingIcs(true)
+    setIcsError(null)
+    try {
+      await downloadScheduleIcs(hackathonPublicId)
+    } catch {
+      setIcsError(t.calendarDownloadError)
+    } finally {
+      setIsDownloadingIcs(false)
+    }
+  }
+
   return (
     <section aria-labelledby="schedule-manager-heading">
-      <h2 id="schedule-manager-heading" className="text-xl font-semibold tracking-tight">
-        {t.scheduleTitle}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="schedule-manager-heading" className="text-xl font-semibold tracking-tight">
+          {t.scheduleTitle}
+        </h2>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={isDownloadingIcs}
+          onClick={() => void handleDownloadIcs()}
+        >
+          {t.addToCalendar}
+        </Button>
+      </div>
 
       {isLoading && (
         <Spinner label={language === 'en' ? 'Loading agenda…' : 'Ładowanie harmonogramu…'} />
@@ -194,13 +279,15 @@ export function ScheduleManagerPanel({ hackathonPublicId }: ScheduleManagerPanel
         </div>
       )}
 
+      {icsError && <Alert variant="error">{icsError}</Alert>}
+
       {!isLoading && !loadError && items.length === 0 && (
         <p className="text-sm text-muted-foreground">{t.scheduleEmpty}</p>
       )}
 
       {!isLoading && !loadError && items.length > 0 && (
         <div className="mt-4 grid gap-4">
-          <ScheduleTimeline items={items} />
+          <ScheduleTimeline items={items} isManager />
           <ul className="grid gap-2">
             {items.map((item) => (
               <li
@@ -208,12 +295,23 @@ export function ScheduleManagerPanel({ hackathonPublicId }: ScheduleManagerPanel
                 className="flex flex-wrap items-center gap-2 rounded-md border border-border p-3 text-sm"
               >
                 <span className="font-medium">{item.title}</span>
+                {!hasEnTranslation(item.title, item.title_en) && (
+                  <Badge variant="warning">{t.missingEnTranslation}</Badge>
+                )}
+                {item.capacity !== null && (
+                  <Badge>
+                    {item.signups_count}/{item.capacity} {t.scheduleSeats}
+                  </Badge>
+                )}
+                <Button type="button" variant="ghost" onClick={() => startEditing(item)}>
+                  {t.editScheduleItem}
+                </Button>
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => startEditing(item)}
+                  onClick={() => void handleShowSignups(item)}
                 >
-                  {t.editScheduleItem}
+                  {t.scheduleSignupsList}
                 </Button>
                 <Button
                   type="button"
@@ -232,24 +330,55 @@ export function ScheduleManagerPanel({ hackathonPublicId }: ScheduleManagerPanel
         <h3 className="text-lg font-semibold">
           {editingItemId ? t.editScheduleItem : t.addScheduleItem}
         </h3>
-        <FormField
-          id="schedule-item-title"
-          label={t.scheduleItemTitle}
-          value={title}
-          maxLength={200}
-          required
-          onChange={(event) => setTitle(event.target.value)}
+        <LocalizedFieldTabs
+          pl={
+            <FormField
+              id="schedule-item-title"
+              label={t.scheduleItemTitle}
+              value={title}
+              maxLength={200}
+              required
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          }
+          en={
+            <FormField
+              id="schedule-item-title-en"
+              label={`${t.scheduleItemTitle} (EN)`}
+              value={titleEn}
+              maxLength={200}
+              onChange={(event) => setTitleEn(event.target.value)}
+            />
+          }
         />
-        <div className="grid gap-2">
-          <Label htmlFor="schedule-item-description">{t.scheduleDescription}</Label>
-          <Textarea
-            id="schedule-item-description"
-            value={description}
-            maxLength={10_000}
-            rows={3}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </div>
+        <LocalizedFieldTabs
+          pl={
+            <div className="grid gap-2">
+              <Label htmlFor="schedule-item-description">{t.scheduleDescription}</Label>
+              <Textarea
+                id="schedule-item-description"
+                value={description}
+                maxLength={10_000}
+                rows={3}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+            </div>
+          }
+          en={
+            <div className="grid gap-2">
+              <Label htmlFor="schedule-item-description-en">
+                {`${t.scheduleDescription} (EN)`}
+              </Label>
+              <Textarea
+                id="schedule-item-description-en"
+                value={descriptionEn}
+                maxLength={10_000}
+                rows={3}
+                onChange={(event) => setDescriptionEn(event.target.value)}
+              />
+            </div>
+          }
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
             id="schedule-item-starts-at"
@@ -275,6 +404,27 @@ export function ScheduleManagerPanel({ hackathonPublicId }: ScheduleManagerPanel
           maxLength={200}
           onChange={(event) => setLocation(event.target.value)}
         />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField
+            id="schedule-item-capacity"
+            label={`${t.scheduleCapacity} (${t.optional})`}
+            type="number"
+            min={1}
+            step={1}
+            value={capacity}
+            onChange={(event) => setCapacity(event.target.value)}
+          />
+          <div className="grid content-start gap-2">
+            <Label htmlFor="schedule-item-registration-opens">
+              {t.scheduleRegistrationOpensToggle}
+            </Label>
+            <Switch
+              id="schedule-item-registration-opens"
+              checked={registrationOpens}
+              onCheckedChange={setRegistrationOpens}
+            />
+          </div>
+        </div>
         <div className="grid gap-2 sm:max-w-xs">
           <Label htmlFor="schedule-item-kind">{t.scheduleKind}</Label>
           <Select
@@ -306,6 +456,41 @@ export function ScheduleManagerPanel({ hackathonPublicId }: ScheduleManagerPanel
           )}
         </div>
       </form>
+
+      {signupsItem && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.scheduleSignupsList}
+            className="grid w-full max-w-md gap-4 rounded-lg border border-border bg-card p-6 shadow-lg"
+          >
+            <h3 className="text-lg font-semibold">
+              {t.scheduleSignupsList}: {signupsItem.title}
+            </h3>
+            {isSignupsLoading && <Spinner label={t.preferencesLoading} />}
+            {signupsError && <Alert variant="error">{signupsError}</Alert>}
+            {!isSignupsLoading && !signupsError && signups.length === 0 && (
+              <p className="text-sm text-muted-foreground">{t.scheduleSignupsEmpty}</p>
+            )}
+            {!isSignupsLoading && signups.length > 0 && (
+              <ul className="grid max-h-72 gap-2 overflow-y-auto">
+                {signups.map((signup) => (
+                  <li key={signup.public_id} className="grid text-sm">
+                    <span className="font-medium">{signup.name}</span>
+                    <span className="text-muted-foreground">{signup.email}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex justify-end">
+              <Button type="button" variant="ghost" onClick={() => setSignupsItem(null)}>
+                {t.cancel}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

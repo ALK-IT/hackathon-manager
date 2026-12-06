@@ -15,6 +15,9 @@ from src.hackathons.exceptions import HackathonNotFoundError
 from src.hackathons.models import Hackathon
 from src.hackathons.repository import HackathonRepository
 from src.notifications.email_channel import get_email_notifications_enabled
+from src.notifications.preferences_repository import (
+    NotificationPreferenceRepository,
+)
 from src.notifications.service import NotificationService
 from src.registration.exceptions import RegistrationNotAcceptedError
 from src.registration.models import RegistrationStatus
@@ -33,12 +36,14 @@ class ArticleService:
         registration_repository: RegistrationRepository,
         notification_service: NotificationService,
         email_service: EmailService,
+        preference_repository: NotificationPreferenceRepository | None = None,
     ) -> None:
         self.repository = repository
         self.hackathon_repository = hackathon_repository
         self.registration_repository = registration_repository
         self.notification_service = notification_service
         self.email_service = email_service
+        self.preference_repository = preference_repository
 
     async def list_articles(
         self,
@@ -83,6 +88,8 @@ class ArticleService:
             author=current_user,
             title=data.title,
             content=data.content,
+            title_i18n={"pl": data.title, "en": data.title_en or data.title},
+            content_i18n={"pl": data.content, "en": data.content_en or data.content},
             is_published=data.is_published,
             published_at=published_at,
         )
@@ -114,8 +121,27 @@ class ArticleService:
             raise ArticleNotFoundError()
 
         newly_published = data.is_published is True and not article.is_published
-        for field, value in data.model_dump(exclude_unset=True).items():
+        updates = data.model_dump(exclude_unset=True)
+        updates.pop("title_en", None)
+        updates.pop("content_en", None)
+        for field, value in updates.items():
             setattr(article, field, value)
+        title_en = updates.get("title")
+        content_en = updates.get("content")
+        if "title_en" in data.model_fields_set:
+            article.title_i18n = {
+                "pl": article.title,
+                "en": data.title_en or article.title,
+            }
+        elif title_en is not None:
+            article.title_i18n = {**article.title_i18n, "pl": article.title}
+        if "content_en" in data.model_fields_set:
+            article.content_i18n = {
+                "pl": article.content,
+                "en": data.content_en or article.content,
+            }
+        elif content_en is not None:
+            article.content_i18n = {**article.content_i18n, "pl": article.content}
         if newly_published:
             article.published_at = datetime.now(UTC)
         try:
@@ -174,8 +200,15 @@ class ArticleService:
     ) -> None:
         if not get_email_notifications_enabled():
             return
-        recipients = await self.repository.list_accepted_participant_emails(hackathon.id)
-        for recipient in recipients:
+        recipients = await self.repository.list_accepted_participant_recipients(hackathon.id)
+        if self.preference_repository is not None:
+            allowed_ids = await self.preference_repository.filter_allowed_user_ids(
+                [user_id for user_id, _ in recipients],
+                "article_published",
+                channel="email",
+            )
+            recipients = [pair for pair in recipients if pair[0] in allowed_ids]
+        for _recipient_user_id, recipient in recipients:
             try:
                 await self.email_service.send_article_published(
                     recipient,

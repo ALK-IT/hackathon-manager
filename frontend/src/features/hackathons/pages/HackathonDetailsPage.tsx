@@ -5,7 +5,9 @@ import { AttendanceQrGenerator } from '../../attendance'
 import { ArticleManagerPanel } from '../../articles'
 import { CompetitionManagerPanel } from '../../competition'
 import { TeamManagerPanel } from '../../teams-manager'
+import { JuryManagerPanel, JurorMyCategoriesPanel } from '../../jury'
 import { ScheduleManagerPanel, ScheduleView } from '../../schedule'
+import { StatsPanel } from '../../stats'
 import { useAuth } from '../../auth'
 import { useTranslation } from '../../../i18n/useTranslation'
 import { addCoOrganizer, getHackathon } from '../api/hackathonsApi'
@@ -32,7 +34,7 @@ export function HackathonDetailsPage() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [activeTab, setActiveTab] = useState<'details' | 'co-organizers' | 'tasks' | 'attendance' | 'articles' | 'competitions' | 'teams' | 'schedule'>('details')
+  const [activeTab, setActiveTab] = useState<'details' | 'co-organizers' | 'tasks' | 'attendance' | 'articles' | 'competitions' | 'teams' | 'schedule' | 'jury' | 'stats'>('details')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -146,10 +148,20 @@ export function HackathonDetailsPage() {
               aria-controls="hackathon-teams-panel" onClick={() => setActiveTab('teams')}>
               {t.teamsTab}
             </Button>}
+            {canManageTasks && <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'stats'}
+              className={activeTab === 'stats' ? 'bg-primary/10 text-primary' : undefined}
+              aria-controls="hackathon-stats-panel" onClick={() => setActiveTab('stats')}>
+              {t.statsTab}
+            </Button>}
             <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'schedule'}
               className={activeTab === 'schedule' ? 'bg-primary/10 text-primary' : undefined}
               aria-controls="hackathon-schedule-panel" onClick={() => setActiveTab('schedule')}>
               {t.scheduleTab}
+            </Button>
+            <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'jury'}
+              className={activeTab === 'jury' ? 'bg-primary/10 text-primary' : undefined}
+              aria-controls="hackathon-jury-panel" onClick={() => setActiveTab('jury')}>
+              {t.juryTab}
             </Button>
             {canManageAttendance && <Button type="button" variant="ghost"
               onClick={() => navigate(`/hackathons/${hackathon.public_id}/attendance`)}>
@@ -261,6 +273,12 @@ export function HackathonDetailsPage() {
             </Card>
           )}
 
+          {activeTab === 'stats' && canManageTasks && (
+            <Card id="hackathon-stats-panel" role="tabpanel" className="p-6">
+              <StatsPanel hackathonPublicId={hackathon.public_id} />
+            </Card>
+          )}
+
           {activeTab === 'schedule' && (
             <Card id="hackathon-schedule-panel" role="tabpanel" className="p-6">
               {canManageTasks ? (
@@ -272,6 +290,15 @@ export function HackathonDetailsPage() {
                   hackathonPublicId={hackathon.public_id}
                 />
               )}
+            </Card>
+          )}
+
+          {activeTab === 'jury' && (
+            <Card id="hackathon-jury-panel" role="tabpanel" className="grid gap-6 p-6">
+              {canManageTasks && (
+                <JuryManagerPanel hackathonPublicId={hackathon.public_id} />
+              )}
+              <JurorMyCategoriesPanel hackathonPublicId={hackathon.public_id} />
             </Card>
           )}
 

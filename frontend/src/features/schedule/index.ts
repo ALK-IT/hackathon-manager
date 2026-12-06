@@ -5,4 +5,6 @@ export type {
   ScheduleItem,
   ScheduleItemKind,
   ScheduleItemPayload,
+  ScheduleSignupList,
+  ScheduleSignupUser,
 } from './types'

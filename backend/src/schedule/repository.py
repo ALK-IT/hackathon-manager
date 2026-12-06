@@ -1,11 +1,11 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.hackathons.models import Hackathon
 from src.registration.models import Registration, RegistrationStatus
-from src.schedule.models import ScheduleItem
+from src.schedule.models import ScheduleItem, ScheduleSignup
 
 
 class ScheduleRepository:
@@ -62,3 +62,47 @@ class ScheduleRepository:
 
     async def refresh_updated_at(self, instance: ScheduleItem) -> None:
         await self.session.refresh(instance, attribute_names=["updated_at"])
+
+    async def count_signups_by_hackathon_id(self, hackathon_id: int) -> dict[int, int]:
+        result = await self.session.execute(
+            select(ScheduleSignup.item_id, func.count(ScheduleSignup.id))
+            .join(ScheduleSignup.item)
+            .where(ScheduleItem.hackathon_id == hackathon_id)
+            .group_by(ScheduleSignup.item_id)
+        )
+        return {item_id: count for item_id, count in result.all()}
+
+    async def get_signup(self, item_id: int, user_id: int) -> ScheduleSignup | None:
+        result = await self.session.scalars(
+            select(ScheduleSignup).where(
+                ScheduleSignup.item_id == item_id,
+                ScheduleSignup.user_id == user_id,
+            )
+        )
+        return result.one_or_none()
+
+    async def count_signups(self, item_id: int) -> int:
+        result = await self.session.scalar(
+            select(func.count(ScheduleSignup.id)).where(ScheduleSignup.item_id == item_id)
+        )
+        return int(result or 0)
+
+    async def add_signup(self, signup: ScheduleSignup) -> ScheduleSignup:
+        self.session.add(signup)
+        await self.session.flush()
+        return signup
+
+    async def delete_signup(self, signup: ScheduleSignup) -> None:
+        await self.session.delete(signup)
+        await self.session.flush()
+
+    async def list_signups_with_users(self, item_id: int) -> list[ScheduleSignup]:
+        from sqlalchemy.orm import selectinload
+
+        result = await self.session.scalars(
+            select(ScheduleSignup)
+            .where(ScheduleSignup.item_id == item_id)
+            .options(selectinload(ScheduleSignup.user))
+            .order_by(ScheduleSignup.created_at, ScheduleSignup.id)
+        )
+        return list(result.all())

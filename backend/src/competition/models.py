@@ -48,6 +48,18 @@ class CompetitionCategory(Base):
     )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    name_i18n: Mapped[dict[str, str]] = mapped_column(
+        JSONB,
+        default=dict,
+        server_default=text("'{}'::jsonb"),
+        nullable=False,
+    )
+    description_i18n: Mapped[dict[str, str]] = mapped_column(
+        JSONB,
+        default=dict,
+        server_default=text("'{}'::jsonb"),
+        nullable=False,
+    )
     criteria: Mapped[list[dict[str, object]]] = mapped_column(
         JSONB,
         default=list,
@@ -67,6 +79,16 @@ class CompetitionCategory(Base):
         default=False,
         server_default="false",
         nullable=False,
+    )
+    voting_enabled: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
+    voting_deadline: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -159,3 +181,42 @@ class CompetitionEntry(Base):
     evaluated_by: Mapped["User | None"] = relationship(
         foreign_keys=[evaluated_by_id],
     )
+
+
+class CompetitionVote(Base):
+    __tablename__ = "competition_votes"
+    __table_args__ = (
+        UniqueConstraint("category_id", "user_id", name="uq_competition_vote_category_user"),
+        Index("ix_competition_votes_public_id", "public_id", unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    public_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        default=uuid.uuid4,
+        unique=True,
+        nullable=False,
+    )
+    category_id: Mapped[int] = mapped_column(
+        ForeignKey("competition_categories.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    entry_id: Mapped[int] = mapped_column(
+        ForeignKey("competition_entries.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    category: Mapped["CompetitionCategory"] = relationship()
+    entry: Mapped["CompetitionEntry"] = relationship()

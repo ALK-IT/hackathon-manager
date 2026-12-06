@@ -7,6 +7,7 @@ import type {
   CompetitionEvaluation,
   CompetitionEvaluationPayload,
   CompetitionLeaderboard,
+  CompetitionVote,
 } from '../types'
 import { apiRequest } from '../../../lib/api/client'
 
@@ -111,5 +112,34 @@ export function getCategoryLeaderboard(
   return apiRequest<CompetitionLeaderboard>(
     `/api/hackathons/${encodeURIComponent(hackathonPublicId)}/competition-categories/${encodeURIComponent(categoryPublicId)}/leaderboard`,
     { signal },
+  )
+}
+
+export function castVote(
+  hackathonPublicId: string,
+  categoryPublicId: string,
+  data: { entry_public_id: string },
+) {
+  return apiRequest<CompetitionVote>(
+    `/api/hackathons/${encodeURIComponent(hackathonPublicId)}/competition-categories/${encodeURIComponent(categoryPublicId)}/votes`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    },
+  )
+}
+
+export function getOwnVote(hackathonPublicId: string, categoryPublicId: string, signal?: AbortSignal) {
+  return apiRequest<CompetitionVote>(
+    `/api/hackathons/${encodeURIComponent(hackathonPublicId)}/competition-categories/${encodeURIComponent(categoryPublicId)}/votes/mine`,
+    { signal },
+  )
+}
+
+export function retractVote(hackathonPublicId: string, categoryPublicId: string) {
+  return apiRequest<void>(
+    `/api/hackathons/${encodeURIComponent(hackathonPublicId)}/competition-categories/${encodeURIComponent(categoryPublicId)}/votes/mine`,
+    { method: 'DELETE' },
   )
 }

@@ -1,12 +1,25 @@
 import { useEffect, useState } from 'react'
-import { Badge, Card } from '../../../components/ui'
+import { Alert, Badge, Button, Card } from '../../../components/ui'
 import type { ScheduleItem } from '../types'
 import { useTranslation } from '../../../i18n/useTranslation'
-import { getScheduleKindLabel } from '../utils/scheduleMessages'
+import { resolveLocalizedText } from '../../../common/localization'
+import {
+  cancelScheduleSignup,
+  signUpForScheduleItem,
+} from '../api/scheduleApi'
+import { ApiError } from '../../../lib/api/client'
+import {
+  getScheduleKindLabel,
+  getScheduleSignupErrorMessage,
+  getScheduleWithdrawErrorMessage,
+} from '../utils/scheduleMessages'
 
 interface ScheduleTimelineProps {
   items: ScheduleItem[]
   now?: number
+  hackathonPublicId?: string
+  isManager?: boolean
+  onItemChange?: (item: ScheduleItem) => void
 }
 
 function formatTime(value: string, language: 'pl' | 'en'): string {
@@ -39,15 +52,73 @@ function groupByDay(items: ScheduleItem[]): Array<[string, ScheduleItem[]]> {
   return [...groups.entries()]
 }
 
-export function ScheduleTimeline({ items, now }: ScheduleTimelineProps) {
+export function ScheduleTimeline({
+  items,
+  now,
+  hackathonPublicId,
+  isManager = false,
+  onItemChange,
+}: ScheduleTimelineProps) {
   const { language, t } = useTranslation()
   const [fallbackNow, setFallbackNow] = useState(0)
+  const [signedUp, setSignedUp] = useState<Record<string, boolean>>({})
+  const [itemErrors, setItemErrors] = useState<Record<string, string | null>>({})
+  const [busyItemId, setBusyItemId] = useState<string | null>(null)
 
   useEffect(() => {
     if (now === undefined) setFallbackNow(Date.now())
   }, [now])
 
   const currentMs = now ?? fallbackNow
+  const canSignUp = Boolean(hackathonPublicId) && !isManager
+
+  async function handleToggleSignup(item: ScheduleItem) {
+    if (!hackathonPublicId || busyItemId) return
+
+    const wasSignedUp = Boolean(signedUp[item.public_id])
+    setBusyItemId(item.public_id)
+    setItemErrors((current) => ({ ...current, [item.public_id]: null }))
+
+    try {
+      if (wasSignedUp) {
+        await cancelScheduleSignup(hackathonPublicId, item.public_id)
+        setSignedUp((current) => ({ ...current, [item.public_id]: false }))
+        onItemChange?.({
+          ...item,
+          signups_count: Math.max(0, item.signups_count - 1),
+        })
+      } else {
+        await signUpForScheduleItem(hackathonPublicId, item.public_id)
+        setSignedUp((current) => ({ ...current, [item.public_id]: true }))
+        onItemChange?.({ ...item, signups_count: item.signups_count + 1 })
+      }
+    } catch (error) {
+      if (
+        !wasSignedUp &&
+        error instanceof ApiError &&
+        error.errorCode === 'SCHEDULE_ALREADY_SIGNED_UP'
+      ) {
+        setSignedUp((current) => ({ ...current, [item.public_id]: true }))
+        return
+      }
+      if (
+        wasSignedUp &&
+        error instanceof ApiError &&
+        error.errorCode === 'SCHEDULE_SIGNUP_NOT_FOUND'
+      ) {
+        setSignedUp((current) => ({ ...current, [item.public_id]: false }))
+        return
+      }
+      setItemErrors((current) => ({
+        ...current,
+        [item.public_id]: wasSignedUp
+          ? getScheduleWithdrawErrorMessage(error, language)
+          : getScheduleSignupErrorMessage(error, language),
+      }))
+    } finally {
+      setBusyItemId(null)
+    }
+  }
 
   return (
     <ul className="grid gap-6" aria-label={t.scheduleTitle}>
@@ -61,6 +132,17 @@ export function ScheduleTimeline({ items, now }: ScheduleTimelineProps) {
               const startMs = Date.parse(item.starts_at)
               const endMs = Date.parse(item.ends_at)
               const inProgress = currentMs >= startMs && currentMs < endMs
+              const title = resolveLocalizedText(language, item.title, item.title_en)
+              const description = resolveLocalizedText(
+                language,
+                item.description,
+                item.description_en,
+              )
+              const isSignedUp = Boolean(signedUp[item.public_id])
+              const isFull =
+                item.capacity !== null &&
+                !isSignedUp &&
+                item.signups_count >= item.capacity
 
               return (
                 <li key={item.public_id}>
@@ -71,19 +153,44 @@ export function ScheduleTimeline({ items, now }: ScheduleTimelineProps) {
                       <strong className="text-sm">
                         {formatTime(item.starts_at, language)}–{formatTime(item.ends_at, language)}
                       </strong>
-                      <span className="font-semibold">{item.title}</span>
+                      <span className="font-semibold">{title}</span>
                       <Badge>{getScheduleKindLabel(item.kind, language)}</Badge>
                       {inProgress && <Badge>{t.now}</Badge>}
+                      {item.capacity !== null && (
+                        <Badge>
+                          {item.signups_count}/{item.capacity} {t.scheduleSeats}
+                        </Badge>
+                      )}
                     </div>
                     {item.location && (
                       <small className="text-xs text-muted-foreground">
                         {t.locationLabel}: {item.location}
                       </small>
                     )}
-                    {item.description && (
+                    {description && (
                       <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                        {item.description}
+                        {description}
                       </p>
+                    )}
+                    {canSignUp && !item.registration_opens && (
+                      <Badge variant="warning">{t.scheduleSignupsClosed}</Badge>
+                    )}
+                    {canSignUp && item.registration_opens && !isSignedUp && isFull && (
+                      <Badge variant="warning">{t.scheduleFullBadge}</Badge>
+                    )}
+                    {canSignUp && item.registration_opens && (!isFull || isSignedUp) && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="justify-self-start"
+                        disabled={busyItemId === item.public_id}
+                        onClick={() => void handleToggleSignup(item)}
+                      >
+                        {isSignedUp ? t.scheduleWithdrawSignup : t.scheduleSignupButton}
+                      </Button>
+                    )}
+                    {itemErrors[item.public_id] && (
+                      <Alert variant="error">{itemErrors[item.public_id]}</Alert>
                     )}
                   </Card>
                 </li>

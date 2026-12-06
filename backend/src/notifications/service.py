@@ -3,17 +3,26 @@ import uuid
 from src.auth.models import User
 from src.notifications.exceptions import NotificationNotFoundError
 from src.notifications.models import Notification
+from src.notifications.preferences_repository import (
+    NotificationPreferenceRepository,
+)
 from src.notifications.repository import NotificationRepository
 
 STATUS_CHANGED_KIND = "registration_status_changed"
 ARTICLE_PUBLISHED_KIND = "article_published"
 TEAM_CHANGED_KIND = "team_changed"
 SCHEDULE_ITEM_ADDED_KIND = "schedule_item_added"
+JUROR_INVITED_KIND = "juror_invited"
 
 
 class NotificationService:
-    def __init__(self, repository: NotificationRepository):
+    def __init__(
+        self,
+        repository: NotificationRepository,
+        preference_repository: NotificationPreferenceRepository | None = None,
+    ):
         self.repository = repository
+        self.preference_repository = preference_repository
 
     async def notify_status_changed(
         self,
@@ -35,6 +44,8 @@ class NotificationService:
             ),
         }
         title, message = status_copy[status]
+        if not await self._allows(user_id, STATUS_CHANGED_KIND, "in_app"):
+            return None
         notification = Notification(
             user_id=user_id,
             kind=STATUS_CHANGED_KIND,
@@ -55,6 +66,7 @@ class NotificationService:
         article_title: str,
     ) -> list[Notification]:
         """Stage article notifications in the caller's transaction."""
+        user_ids = await self._filter_allowed(user_ids, ARTICLE_PUBLISHED_KIND, "in_app")
         notifications = [
             Notification(
                 user_id=user_id,
@@ -99,6 +111,7 @@ class NotificationService:
         item_title: str,
     ) -> list[Notification]:
         """Stage schedule notifications in the caller's transaction."""
+        user_ids = await self._filter_allowed(user_ids, SCHEDULE_ITEM_ADDED_KIND, "in_app")
         notifications = [
             Notification(
                 user_id=user_id,
@@ -111,6 +124,44 @@ class NotificationService:
         ]
         self.repository.add_all(notifications)
         return notifications
+
+    async def _allows(self, user_id: int, kind: str, channel: str) -> bool:
+        if self.preference_repository is None:
+            return True
+        allowed = await self.preference_repository.filter_allowed_user_ids(
+            [user_id], kind, channel=channel
+        )
+        return user_id in allowed
+
+    async def _filter_allowed(self, user_ids: list[int], kind: str, channel: str) -> list[int]:
+        if self.preference_repository is None or not user_ids:
+            return user_ids
+        return await self.preference_repository.filter_allowed_user_ids(
+            user_ids, kind, channel=channel
+        )
+
+    async def notify_juror_invited(
+        self,
+        *,
+        user_id: int,
+        hackathon_name: str,
+        hackathon_public_id: uuid.UUID,
+    ) -> Notification | None:
+        """Stage a juror invitation notification in the caller's transaction."""
+        if not await self._allows(user_id, JUROR_INVITED_KIND, "in_app"):
+            return None
+        notification = Notification(
+            user_id=user_id,
+            kind=JUROR_INVITED_KIND,
+            title="Zaproszenie do jury",
+            message=(
+                f"Zostałeś zaproszony do jury hackathonu {hackathon_name}. "
+                "Sprawdź przypisane kategorie."
+            ),
+            target_url=f"/hackathons/{hackathon_public_id}",
+        )
+        self.repository.add(notification)
+        return notification
 
     async def list_for_user(
         self,

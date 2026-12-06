@@ -1,10 +1,11 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Header, Response, status
 
 from src.auth.dependencies import get_current_user
 from src.auth.models import User
+from src.common.localization import normalize_language
 from src.competition.dependencies import get_competition_service
 from src.competition.schemas import (
     CompetitionCategoryCreate,
@@ -16,6 +17,8 @@ from src.competition.schemas import (
     CompetitionEntryResponse,
     CompetitionEntryUpsert,
     CompetitionLeaderboardResponse,
+    CompetitionVoteCreate,
+    CompetitionVoteResponse,
 )
 from src.competition.service import CompetitionService
 
@@ -30,8 +33,11 @@ async def list_categories(
     hackathon_public_id: uuid.UUID,
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[CompetitionService, Depends(get_competition_service)],
+    accept_language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ) -> list[CompetitionCategoryResponse]:
-    return await service.list_categories(hackathon_public_id, current_user)
+    categories = await service.list_categories(hackathon_public_id, current_user)
+    lang = normalize_language(accept_language or current_user.language)
+    return [CompetitionCategoryResponse.from_category(category, lang) for category in categories]
 
 
 @router.post("", response_model=CompetitionCategoryResponse, status_code=status.HTTP_201_CREATED)
@@ -41,7 +47,8 @@ async def create_category(
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[CompetitionService, Depends(get_competition_service)],
 ) -> CompetitionCategoryResponse:
-    return await service.create_category(hackathon_public_id, data, current_user)
+    category = await service.create_category(hackathon_public_id, data, current_user)
+    return CompetitionCategoryResponse.from_category(category, current_user.language)
 
 
 @router.patch("/{category_public_id}", response_model=CompetitionCategoryResponse)
@@ -52,12 +59,13 @@ async def update_category(
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[CompetitionService, Depends(get_competition_service)],
 ) -> CompetitionCategoryResponse:
-    return await service.update_category(
+    category = await service.update_category(
         hackathon_public_id,
         category_public_id,
         data,
         current_user,
     )
+    return CompetitionCategoryResponse.from_category(category, current_user.language)
 
 
 @router.delete("/{category_public_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -171,3 +179,55 @@ async def category_leaderboard(
             )
         ]
     )
+
+
+@router.post(
+    "/{category_public_id}/votes",
+    response_model=CompetitionVoteResponse,
+)
+async def cast_vote(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    data: CompetitionVoteCreate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> CompetitionVoteResponse:
+    vote = await service.cast_vote(
+        hackathon_public_id,
+        category_public_id,
+        data.entry_public_id,
+        current_user,
+    )
+    return CompetitionVoteResponse.from_vote(vote)
+
+
+@router.get(
+    "/{category_public_id}/votes/mine",
+    response_model=CompetitionVoteResponse,
+)
+async def get_own_vote(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> CompetitionVoteResponse:
+    vote = await service.get_own_vote(
+        hackathon_public_id,
+        category_public_id,
+        current_user,
+    )
+    return CompetitionVoteResponse.from_vote(vote)
+
+
+@router.delete(
+    "/{category_public_id}/votes/mine",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def retract_vote(
+    hackathon_public_id: uuid.UUID,
+    category_public_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CompetitionService, Depends(get_competition_service)],
+) -> Response:
+    await service.retract_vote(hackathon_public_id, category_public_id, current_user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -114,7 +114,11 @@ async def test_manager_creates_updates_and_deletes_schedule_items(
 
     updated = await api_client.patch(
         f"/api/hackathons/{hackathon.public_id}/schedule/{item['public_id']}",
-        json={"title": "Otwarcie oficjalne", "kind": "checkpoint"},
+        json={
+            "title": "Otwarcie oficjalne",
+            "title_en": "Otwarcie oficjalne",
+            "kind": "checkpoint",
+        },
     )
     assert updated.status_code == 200
     assert updated.json()["title"] == "Otwarcie oficjalne"
@@ -182,3 +186,150 @@ async def test_participant_sees_schedule_but_cannot_edit(
         f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}"
     )
     assert delete_forbidden.status_code == 403
+
+
+async def test_schedule_ics_export(
+    api_client: AsyncClient,
+    session: AsyncSession,
+    force_authenticate: ForceAuthenticate,
+):
+    organizer = await create_user(session, "organizer@example.com")
+    hackathon = await create_hackathon(session, organizer)
+    force_authenticate(organizer)
+    created = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/schedule",
+        json=schedule_payload(hackathon, title="Otwarcie; ALC"),
+    )
+    assert created.status_code == 201
+
+    response = await api_client.get(f"/api/hackathons/{hackathon.public_id}/schedule/schedule.ics")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/calendar")
+    body = response.text
+    assert "BEGIN:VCALENDAR" in body
+    assert "X-WR-CALNAME:Schedule Test Hackathon" in body
+    assert "BEGIN:VEVENT" in body
+    assert r"SUMMARY:Otwarcie\; ALC" in body
+    assert "LOCATION:Aula" in body
+    assert "END:VCALENDAR" in body
+    assert body.endswith("\r\n")
+
+
+async def test_schedule_signup_flow_with_capacity(
+    api_client: AsyncClient,
+    session: AsyncSession,
+    force_authenticate: ForceAuthenticate,
+):
+    organizer = await create_user(session, "organizer@example.com")
+    hackathon = await create_hackathon(session, organizer)
+    participant = await create_user(session, "participant@example.com")
+    other = await create_user(session, "other@example.com")
+    session.add_all(
+        [
+            Registration(
+                user=participant,
+                hackathon=hackathon,
+                status=RegistrationStatus.ACCEPTED,
+            ),
+            Registration(
+                user=other,
+                hackathon=hackathon,
+                status=RegistrationStatus.ACCEPTED,
+            ),
+        ]
+    )
+    await session.commit()
+
+    force_authenticate(organizer)
+    payload = schedule_payload(hackathon, title="Warsztaty")
+    payload["capacity"] = 1
+    created = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/schedule",
+        json=payload,
+    )
+    assert created.status_code == 201
+    assert created.json()["capacity"] == 1
+    item_id = created.json()["public_id"]
+
+    force_authenticate(participant)
+    listed = await api_client.get(f"/api/hackathons/{hackathon.public_id}/schedule")
+    assert listed.json()[0]["signups_count"] == 0
+
+    signed_up = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signup"
+    )
+    assert signed_up.status_code == 201
+
+    duplicate = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signup"
+    )
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error_code"] == "SCHEDULE_ALREADY_SIGNED_UP"
+
+    force_authenticate(other)
+    full = await api_client.post(f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signup")
+    assert full.status_code == 409
+    assert full.json()["error_code"] == "SCHEDULE_ITEM_FULL"
+
+    listed = await api_client.get(f"/api/hackathons/{hackathon.public_id}/schedule")
+    assert listed.json()[0]["signups_count"] == 1
+
+    force_authenticate(participant)
+    cancelled = await api_client.delete(
+        f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signup"
+    )
+    assert cancelled.status_code == 204
+
+    force_authenticate(participant)
+    missing = await api_client.delete(
+        f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signup"
+    )
+    assert missing.status_code == 404
+    assert missing.json()["error_code"] == "SCHEDULE_SIGNUP_NOT_FOUND"
+
+    force_authenticate(organizer)
+    signups = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signups"
+    )
+    assert signups.status_code == 200
+    assert [u["email"] for u in signups.json()["items"]] == []
+
+    force_authenticate(other)
+    forbidden = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signups"
+    )
+    assert forbidden.status_code == 403
+
+
+async def test_schedule_signup_closed(
+    api_client: AsyncClient,
+    session: AsyncSession,
+    force_authenticate: ForceAuthenticate,
+):
+    organizer = await create_user(session, "organizer@example.com")
+    hackathon = await create_hackathon(session, organizer)
+    participant = await create_user(session, "participant@example.com")
+    session.add(
+        Registration(
+            user=participant,
+            hackathon=hackathon,
+            status=RegistrationStatus.ACCEPTED,
+        )
+    )
+    await session.commit()
+
+    force_authenticate(organizer)
+    payload = schedule_payload(hackathon, title="Panel")
+    payload["registration_opens"] = False
+    created = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/schedule",
+        json=payload,
+    )
+    item_id = created.json()["public_id"]
+
+    force_authenticate(participant)
+    closed = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signup"
+    )
+    assert closed.status_code == 409
+    assert closed.json()["error_code"] == "SCHEDULE_SIGNUP_CLOSED"

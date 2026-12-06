@@ -4,6 +4,7 @@ import { Alert, Button, Card, Input, Label, Select } from '../../../components/u
 import { useTranslation } from '../../../i18n/useTranslation'
 import { useAuth, type Language } from '../../auth'
 import { sendPasswordResetLink } from '../api/profileApi'
+import { NotificationPreferencesPanel } from '../../notification-preferences'
 
 export function ProfileSettingsPage() {
   const { user, updateSettings } = useAuth()
@@ -115,6 +116,9 @@ export function ProfileSettingsPage() {
               {isSendingPasswordLink ? t.sending : t.sendPasswordLink}
             </Button>
           </div>
+        </div>
+        <div className="grid gap-2 border-t border-border pt-6">
+          <NotificationPreferencesPanel />
         </div>
         {message && <Alert>{message}</Alert>}
         {error && <Alert variant="error">{error}</Alert>}

@@ -6,6 +6,9 @@ from src.auth.email import EmailService
 from src.database import get_session
 from src.hackathon_tasks.repository import TaskRepository
 from src.hackathons.repository import HackathonRepository
+from src.notifications.preferences_repository import (
+    NotificationPreferenceRepository,
+)
 from src.notifications.repository import NotificationRepository
 from src.notifications.service import NotificationService
 from src.registration.repository import RegistrationQuestionRepository, RegistrationRepository
@@ -35,7 +38,10 @@ def get_registration_service(
         TeamService(TeamRepository(session), HackathonRepository(session)),
         TaskRepository(session),
         RegistrationStatusChangedHandler(
-            NotificationService(NotificationRepository(session)),
+            NotificationService(
+                NotificationRepository(session),
+                NotificationPreferenceRepository(session),
+            ),
             email_service,
         ),
     )
