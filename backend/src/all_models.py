@@ -5,6 +5,7 @@ from src.competition.models import CompetitionCategory, CompetitionEntry
 from src.hackathon_tasks.models import HackathonTask, TaskSubmission
 from src.hackathons.models import Hackathon
 from src.notifications.models import Notification
+from src.notifications.preferences_models import NotificationPreference
 from src.registration.models import (
     Registration,
     RegistrationAnswer,
@@ -23,6 +24,7 @@ __all__ = [
     "Hackathon",
     "HackathonTask",
     "Notification",
+    "NotificationPreference",
     "Registration",
     "RegistrationAnswer",
     "RegistrationQuestion",

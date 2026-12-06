@@ -33,6 +33,9 @@ from src.hackathons.exceptions import HackathonNotFoundError
 from src.hackathons.models import Hackathon
 from src.hackathons.repository import HackathonRepository
 from src.notifications.email_channel import get_email_notifications_enabled
+from src.notifications.preferences_repository import (
+    NotificationPreferenceRepository,
+)
 from src.registration.exceptions import RegistrationNotAcceptedError
 from src.registration.models import Registration, RegistrationStatus
 from src.registration.repository import RegistrationRepository
@@ -49,12 +52,14 @@ class CompetitionService:
         registration_repository: RegistrationRepository,
         team_repository: TeamRepository,
         email_service: EmailService,
+        preference_repository: NotificationPreferenceRepository | None = None,
     ) -> None:
         self.repository = repository
         self.hackathon_repository = hackathon_repository
         self.registration_repository = registration_repository
         self.team_repository = team_repository
         self.email_service = email_service
+        self.preference_repository = preference_repository
 
     async def list_categories(
         self,
@@ -106,8 +111,15 @@ class CompetitionService:
     ) -> None:
         if not get_email_notifications_enabled():
             return
-        recipients = await self.repository.list_accepted_participant_emails(hackathon.id)
-        for recipient in recipients:
+        recipients = await self.repository.list_accepted_participant_recipients(hackathon.id)
+        if self.preference_repository is not None:
+            allowed_ids = await self.preference_repository.filter_allowed_user_ids(
+                [user_id for user_id, _ in recipients],
+                "competition_category_published",
+                channel="email",
+            )
+            recipients = [pair for pair in recipients if pair[0] in allowed_ids]
+        for _recipient_user_id, recipient in recipients:
             try:
                 await self.email_service.send_competition_category_published(
                     recipient,

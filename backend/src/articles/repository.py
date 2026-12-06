@@ -67,16 +67,18 @@ class ArticleRepository:
         )
         return list(result.all())
 
-    async def list_accepted_participant_emails(self, hackathon_id: int) -> list[str]:
-        result = await self.session.scalars(
-            select(User.email)
-            .join(Registration, Registration.user_id == User.id)
+    async def list_accepted_participant_recipients(
+        self, hackathon_id: int
+    ) -> list[tuple[int, str]]:
+        result = await self.session.execute(
+            select(Registration.user_id, User.email)
+            .join(User, Registration.user_id == User.id)
             .where(
                 Registration.hackathon_id == hackathon_id,
                 Registration.status == RegistrationStatus.ACCEPTED,
             )
         )
-        return list(result.all())
+        return list(result.tuples().all())
 
     async def add(self, article: Article) -> Article:
         self.session.add(article)
