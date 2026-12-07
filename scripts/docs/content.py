@@ -106,10 +106,10 @@ SECTIONS = [
             ("p", "Jeśli organizator włączył głosowanie, w kategorii pojawia się sekcja „Głosowanie”: zagłosuj na dowolną drużynę poza własną, zmień lub wycofaj głos przed terminem zamknięcia. Jeden uczestnik = jeden głos na kategorię."),
             ("image", "d37-community-voting.png"),
             ("image_caption", "Sekcja głosowania Community Choice"),
-            ("h3", "5.3. Ranking"),
-            ("p", "Gdy organizator udostępni wyniki, przycisk „Pokaż ranking” pokazuje oceny zgłoszeń: punkty łączne, kryteria i feedback dla Twojej drużyny."),
+            ("h3", "5.3. Ranking i Twoja ocena"),
+            ("p", "Gdy organizator udostępni wyniki, w kategorii pojawia się sekcja „Wasza ocena”: punkty łączne, punkty per kryterium i feedback jurorski dla Twojej drużyny. Pełny ranking zgłoszeń widać w panelu organizatora (rozdz. 12.2)."),
             ("image", "d36-leaderboard.png"),
-            ("image_caption", "Ranking kategorii z ocenami"),
+            ("image_caption", "Ranking kategorii w panelu organizatora"),
         ],
     },
     {
