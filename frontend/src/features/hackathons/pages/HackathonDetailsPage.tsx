@@ -2,12 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Button, Card, Countdown, Spinner } from '../../../components/ui'
 import { AttendanceQrGenerator } from '../../attendance'
-import { AnnouncementBanner, ArticleManagerPanel } from '../../articles'
-import { CompetitionManagerPanel } from '../../competition'
+import { AnnouncementBanner, ArticleList, ArticleManagerPanel } from '../../articles'
+import { CompetitionManagerPanel, PublicCategoriesList } from '../../competition'
 import { TeamManagerPanel } from '../../teams-manager'
 import { JuryManagerPanel, JurorMyCategoriesPanel } from '../../jury'
 import { ScheduleManagerPanel, ScheduleView } from '../../schedule'
 import { StatsPanel } from '../../stats'
+import { CertificatesManagerPanel } from '../../certificates'
+import { SurveysManagerPanel } from '../../surveys'
 import { useAuth } from '../../auth'
 import { useTranslation } from '../../../i18n/useTranslation'
 import { addCoOrganizer, getHackathon } from '../api/hackathonsApi'
@@ -34,7 +36,8 @@ export function HackathonDetailsPage() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [activeTab, setActiveTab] = useState<'details' | 'co-organizers' | 'tasks' | 'attendance' | 'articles' | 'competitions' | 'teams' | 'schedule' | 'jury' | 'stats'>('details')
+  const [activeTab, setActiveTab] = useState<'details' | 'co-organizers' | 'tasks' | 'attendance' | 'articles' | 'competitions' | 'teams' | 'schedule' | 'jury' | 'stats' | 'certificates' | 'surveys'>('details')
+  const [publicTab, setPublicTab] = useState<'info' | 'agenda' | 'articles' | 'categories'>('info')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -116,6 +119,73 @@ export function HackathonDetailsPage() {
             const attendanceAvailable = canManageAttendance &&
               isHackathonInProgress(hackathon.start_date, hackathon.end_date)
 
+            if (!user) {
+              return <>
+            <Card className="grid gap-3 p-6" id="public-preview-banner">
+              <h2 className="text-lg font-semibold">{t.publicPreviewBanner}</h2>
+              <p className="text-sm text-muted-foreground">{t.publicPreviewDescription}</p>
+              <div>
+                <Link to="/register">
+                  <Button type="button">{t.register}</Button>
+                </Link>
+              </div>
+            </Card>
+            <div className="flex flex-wrap gap-1 border-b border-border pb-2" role="tablist" aria-label={language === 'en' ? 'Hackathon sections' : 'Sekcje hackathonu'}>
+              <Button type="button" role="tab" variant="ghost" aria-selected={publicTab === 'info'}
+                className={publicTab === 'info' ? 'bg-primary/10 text-primary' : undefined}
+                aria-controls="hackathon-details-panel" onClick={() => setPublicTab('info')}>
+                {t.publicInfoTab}
+              </Button>
+              <Button type="button" role="tab" variant="ghost" aria-selected={publicTab === 'agenda'}
+                className={publicTab === 'agenda' ? 'bg-primary/10 text-primary' : undefined}
+                aria-controls="hackathon-agenda-panel" onClick={() => setPublicTab('agenda')}>
+                {t.scheduleTab}
+              </Button>
+              <Button type="button" role="tab" variant="ghost" aria-selected={publicTab === 'articles'}
+                className={publicTab === 'articles' ? 'bg-primary/10 text-primary' : undefined}
+                aria-controls="hackathon-articles-panel" onClick={() => setPublicTab('articles')}>
+                {t.articlesTab}
+              </Button>
+              <Button type="button" role="tab" variant="ghost" aria-selected={publicTab === 'categories'}
+                className={publicTab === 'categories' ? 'bg-primary/10 text-primary' : undefined}
+                aria-controls="hackathon-categories-panel" onClick={() => setPublicTab('categories')}>
+                {t.publicCategoriesTitle}
+              </Button>
+            </div>
+
+            {publicTab === 'info' && <Card id="hackathon-details-panel" role="tabpanel" className="grid gap-4 p-6">
+              <h1 className="text-2xl font-semibold tracking-tight">{hackathon.name}</h1>
+              {hackathon.description && <p className="text-muted-foreground">{hackathon.description}</p>}
+              <p className="text-sm text-muted-foreground">
+                {t.term}: {new Date(hackathon.start_date).toLocaleString(language === 'en' ? 'en-US' : 'pl-PL')} –{' '}
+                {new Date(hackathon.end_date).toLocaleString(language === 'en' ? 'en-US' : 'pl-PL')}
+              </p>
+              <Countdown startDate={hackathon.start_date} endDate={hackathon.end_date} language={language} />
+              <p>{t.registration}: {hackathon.registration_open ? t.registrationOpen : t.registrationClosed}</p>
+              <p>{t.organizer}: {hackathon.organizer.name}</p>
+              {hackathon.capacity !== null && <p>{t.participantLimitLabel}: {hackathon.capacity}</p>}
+            </Card>}
+
+            {publicTab === 'agenda' && (
+              <div id="hackathon-agenda-panel" role="tabpanel">
+                <ScheduleView hackathonPublicId={hackathon.public_id} readOnly />
+              </div>
+            )}
+
+            {publicTab === 'articles' && (
+              <div id="hackathon-articles-panel" role="tabpanel">
+                <ArticleList hackathonPublicId={hackathon.public_id} />
+              </div>
+            )}
+
+            {publicTab === 'categories' && (
+              <div id="hackathon-categories-panel" role="tabpanel">
+                <PublicCategoriesList hackathonPublicId={hackathon.public_id} />
+              </div>
+            )}
+              </>
+            }
+
             return <>
           <AnnouncementBanner hackathonPublicId={hackathon.public_id} />
           <div className="flex flex-wrap gap-1 border-b border-border pb-2" role="tablist" aria-label={language === 'en' ? 'Hackathon sections' : 'Sekcje hackathonu'}>
@@ -153,6 +223,16 @@ export function HackathonDetailsPage() {
               className={activeTab === 'stats' ? 'bg-primary/10 text-primary' : undefined}
               aria-controls="hackathon-stats-panel" onClick={() => setActiveTab('stats')}>
               {t.statsTab}
+            </Button>}
+            {canManageTasks && <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'surveys'}
+              className={activeTab === 'surveys' ? 'bg-primary/10 text-primary' : undefined}
+              aria-controls="hackathon-surveys-panel" onClick={() => setActiveTab('surveys')}>
+              {t.surveysTab}
+            </Button>}
+            {canManageTasks && <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'certificates'}
+              className={activeTab === 'certificates' ? 'bg-primary/10 text-primary' : undefined}
+              aria-controls="hackathon-certificates-panel" onClick={() => setActiveTab('certificates')}>
+              {t.certificatesTab}
             </Button>}
             <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'schedule'}
               className={activeTab === 'schedule' ? 'bg-primary/10 text-primary' : undefined}
@@ -277,6 +357,18 @@ export function HackathonDetailsPage() {
           {activeTab === 'stats' && canManageTasks && (
             <Card id="hackathon-stats-panel" role="tabpanel" className="p-6">
               <StatsPanel hackathonPublicId={hackathon.public_id} />
+            </Card>
+          )}
+
+          {activeTab === 'surveys' && canManageTasks && (
+            <Card id="hackathon-surveys-panel" role="tabpanel" className="p-6">
+              <SurveysManagerPanel hackathonPublicId={hackathon.public_id} />
+            </Card>
+          )}
+
+          {activeTab === 'certificates' && canManageTasks && (
+            <Card id="hackathon-certificates-panel" role="tabpanel" className="p-6">
+              <CertificatesManagerPanel hackathonPublicId={hackathon.public_id} />
             </Card>
           )}
 

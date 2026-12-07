@@ -74,6 +74,7 @@ function renderPage(authValue: AuthContextValue = auth) {
             path="/hackathons/:hackathonPublicId/attendance"
             element={<p>Widok zarządzania uczestnikami</p>}
           />
+          <Route path="/register" element={<p>Strona rejestracji</p>} />
         </Routes>
       </AuthContext.Provider>
     </MemoryRouter>,
@@ -90,6 +91,34 @@ describe('HackathonDetailsPage', () => {
     vi.mocked(getHackathon).mockResolvedValue(hackathon)
     vi.mocked(getHackathonTasks).mockResolvedValue([])
     vi.mocked(searchCoOrganizerCandidates).mockResolvedValue([])
+  })
+
+  it('shows the public preview to an anonymous visitor without manager tabs', async () => {
+    renderPage({
+      user: null,
+      isLoading: false,
+      login: vi.fn(),
+      register: vi.fn(),
+      updateSettings: vi.fn(),
+      logout: vi.fn(),
+    })
+
+    expect(await screen.findByText('Podgląd publiczny')).toBeInTheDocument()
+    expect(screen.getByText(/Przeglądasz publiczne informacje o wydarzeniu/)).toBeInTheDocument()
+    const registerLink = screen.getByRole('link', { name: 'Zarejestruj się' })
+    expect(registerLink).toHaveAttribute('href', '/register')
+
+    expect(screen.getByRole('tab', { name: 'Informacje' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Harmonogram' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Aktualności' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Kategorie' })).toBeInTheDocument()
+
+    expect(screen.queryByRole('tab', { name: 'Zadania' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Statystyki' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Jury' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Certyfikaty' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Współorganizatorzy' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Test Hackathon' })).toBeInTheDocument()
   })
 
   it('shows public hackathon details', async () => {

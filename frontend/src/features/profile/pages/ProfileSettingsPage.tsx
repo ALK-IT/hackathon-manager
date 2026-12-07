@@ -5,6 +5,7 @@ import { useTranslation } from '../../../i18n/useTranslation'
 import { useAuth, type Language } from '../../auth'
 import { sendPasswordResetLink } from '../api/profileApi'
 import { NotificationPreferencesPanel } from '../../notification-preferences'
+import { MyCertificatesPanel } from '../../certificates'
 
 export function ProfileSettingsPage() {
   const { user, updateSettings } = useAuth()
@@ -119,6 +120,9 @@ export function ProfileSettingsPage() {
         </div>
         <div className="grid gap-2 border-t border-border pt-6">
           <NotificationPreferencesPanel />
+        </div>
+        <div className="grid gap-2 border-t border-border pt-6">
+          <MyCertificatesPanel />
         </div>
         {message && <Alert>{message}</Alert>}
         {error && <Alert variant="error">{error}</Alert>}

@@ -10,6 +10,10 @@ vi.mock('../../notification-preferences/api/notificationPreferencesApi', () => (
   getNotificationPreferences: vi.fn().mockResolvedValue({ items: [] }),
   updateNotificationPreferences: vi.fn(),
 }))
+vi.mock('../../certificates/api/certificatesApi', () => ({
+  listMyCertificates: vi.fn().mockResolvedValue({ items: [] }),
+  downloadCertificatePdf: vi.fn(),
+}))
 
 const auth: AuthContextValue = {
   user: {
