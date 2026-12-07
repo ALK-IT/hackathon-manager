@@ -1,5 +1,5 @@
 MANUAL_TITLE = "Hackathon Manager — instrukcja systemu"
-MANUAL_SUBTITLE = "Podręcznik użytkownika i organizatora · wersja 1.1 · grudzień 2026"
+MANUAL_SUBTITLE = "Podręcznik użytkownika i organizatora · wersja 1.2 · grudzień 2026"
 
 INTRO = [
     ("p", "Hackathon Manager to platforma do pełnego cyklu hackathonu: rejestracja uczestników, drużyny, agenda z zapisami, konkursy z ocenami i głosowaniem, jury zewnętrzne, obecność QR, zasoby, statystyki, ankiety i certyfikaty PDF. Instrukcja prowadzi krok po kroku: najpierw ścieżka uczestnika, potem organizatora; każdy rozdział ilustruje zrzut ekranu z działającego systemu."),
@@ -46,9 +46,13 @@ SECTIONS = [
             ("p", "Zakładka Aktualności pokazuje opublikowane wpisy, Kategorie — widoczne kategorie konkursowe (bez zgłoszeń i rankingów, które są prywatne)."),
             ("image", "d07-public-news.png"),
             ("image_caption", "Publiczne aktualności wydarzenia"),
+            ("image", "d08-public-categories.png"),
+            ("image_caption", "Publiczne kategorie konkursowe"),
             ("h3", "2.2. Zgłoszenie udziału"),
-            ("p", "Zalogowany uczestnik rejestruje się przyciskiem na stronie wydarzenia. Jeśli organizator ustawił pytania rejestracyjne, formularz wymaga odpowiedzi; jeśli wydarzenie ma drużyny — można tu utworzyć drużynę albo podać kod zaproszenia istniejącej."),
-            ("p", "Po wysłaniu zgłoszenia jego status (oczekujące) zmienia organizator — o akceptacji dostaniesz powiadomienie."),
+            ("p", "Zalogowany uczestnik rejestruje się przyciskiem na stronie wydarzenia. Jeśli organizator ustawił pytania rejestracyjne, formularz wymaga odpowiedzi na pytania obowiązkowe (opcjonalne są oznaczone)."),
+            ("image", "d48-participant-register-form.png"),
+            ("image_caption", "Formularz zgłoszenia: pytania rejestracyjne i wybór drużyny"),
+            ("p", "Jeśli wydarzenie przewiduje drużyny, w tym samym formularzu wybierasz: „Utwórz drużynę” (podajesz nazwę) albo „Dołącz do drużyny” (wpisujesz 8-znakowy kod dołączenia od kapitana-zakładającego) — albo opcję „Bez drużyny”. Po wysłaniu zgłoszenia jego status (oczekujące) zmienia organizator — o akceptacji dostaniesz powiadomienie."),
             ("h3", "2.3. Strefa uczestnika"),
             ("p", "Po akceptacji zgłoszenia strefa uczestnika („Strefa uczestnika” na stronie wydarzenia) staje się Twoim centrum: przegląd wydarzenia, zasoby, aktualności, konkursy, harmonogram, ankiety i tablica drużyn."),
             ("image", "d10-participant-overview.png"),
@@ -98,8 +102,10 @@ SECTIONS = [
         "blocks": [
             ("h3", "5.1. Kategorie i zgłoszenia"),
             ("p", "Zakładka Konkursy pokazuje kategorie konkursowe z terminami. Twoja drużyna wysyła zgłoszenie (link do repozytorium GitHub) formularzem w kategorii — jedna drużyna, jedno zgłoszenie na kategorię; przed terminem można je zaktualizować."),
+            ("image", "d12-participant-competitions.png"),
+            ("image_caption", "Zakładka Konkursy w strefie uczestnika"),
             ("image", "d34-participant-categories-entries.png"),
-            ("image_caption", "Kategorie konkursowe w strefie uczestnika"),
+            ("image_caption", "Kategoria konkursowa z przyciskami zgłoszeń i rankingu"),
             ("image", "d35-entries-list.png"),
             ("image_caption", "Lista zgłoszeń w kategorii"),
             ("h3", "5.2. Głosowanie uczestników (Community Choice)"),
