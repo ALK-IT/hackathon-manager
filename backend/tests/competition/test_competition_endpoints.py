@@ -639,3 +639,78 @@ async def test_community_voting_flow(
     )
     assert gone.status_code == 404
     assert gone.json()["error_code"] == "VOTE_NOT_FOUND"
+
+
+async def test_participant_can_list_entries_only_when_voting_enabled(
+    api_client: AsyncClient,
+    session: AsyncSession,
+    force_authenticate: ForceAuthenticate,
+):
+    admin = await create_user(session, "admin@example.com", role=UserRole.ADMIN)
+    hackathon = await create_hackathon(session, admin)
+    participant = await create_user(session, "voter@example.com")
+    team = Team(hackathon=hackathon, name="Voters", join_code=uuid.uuid4().hex[:8].upper())
+    other_team = Team(hackathon=hackathon, name="Rivals", join_code=uuid.uuid4().hex[:8].upper())
+    session.add_all([team, other_team])
+    await session.flush()
+    session.add_all(
+        [
+            Registration(
+                user=participant,
+                hackathon=hackathon,
+                team=team,
+                status=RegistrationStatus.ACCEPTED,
+            ),
+            Registration(
+                user=await create_user(session, "rival@example.com"),
+                hackathon=hackathon,
+                team=other_team,
+                status=RegistrationStatus.ACCEPTED,
+            ),
+        ]
+    )
+    await session.commit()
+
+    force_authenticate(admin)
+    category = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories",
+        json=category_payload(name="Voting visibility"),
+    )
+    category_id = category.json()["public_id"]
+
+    rival = await create_user(session, "rival2@example.com")
+    session.add(
+        Registration(
+            user=rival,
+            hackathon=hackathon,
+            team=other_team,
+            status=RegistrationStatus.ACCEPTED,
+        )
+    )
+    await session.commit()
+
+    force_authenticate(rival)
+    entry = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/entries",
+        json={"github_url": "https://github.com/rivals/project"},
+    )
+    assert entry.status_code == 200
+
+    force_authenticate(participant)
+    forbidden = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/entries"
+    )
+    assert forbidden.status_code == 403
+
+    force_authenticate(admin)
+    await api_client.patch(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}",
+        json={"voting_enabled": True},
+    )
+
+    force_authenticate(participant)
+    allowed = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category_id}/entries"
+    )
+    assert allowed.status_code == 200
+    assert allowed.json()["total"] == 1

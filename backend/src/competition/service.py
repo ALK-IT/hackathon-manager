@@ -258,15 +258,16 @@ class CompetitionService:
     ) -> tuple[list[CompetitionEntry], int]:
         hackathon = await self._get_hackathon(hackathon_public_id)
         category = await self._get_category(category_public_id, hackathon_public_id)
-        if not can_manage_hackathon(hackathon, current_user) and (
-            self.jury_repository is None
-            or not (
+        if not can_manage_hackathon(hackathon, current_user):
+            juror_assigned = self.jury_repository is not None and (
                 await self.jury_repository.is_assigned_to_category(
                     hackathon.id, current_user.id, category.id
                 )
             )
-        ):
-            raise CompetitionCategoryPermissionDeniedError()
+            if not juror_assigned:
+                if not category.voting_enabled:
+                    raise CompetitionCategoryPermissionDeniedError()
+                await self._get_accepted_registration(hackathon_public_id, current_user)
         return await self.repository.list_entries(category.id)
 
     async def get_own_entry(

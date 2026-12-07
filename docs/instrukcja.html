@@ -30,139 +30,221 @@ footer { text-align: center; color: #5a6488; padding: 2rem; font-size: .85rem; }
 <body>
 <header>
 <h1>Hackathon Manager — instrukcja systemu</h1>
-<p>Podręcznik użytkownika i organizatora · wersja 1.0 · grudzień 2026</p>
+<p>Podręcznik użytkownika i organizatora · wersja 1.1 · grudzień 2026</p>
 </header>
 <main>
-<nav><ol><li><a href="#0">1. Wprowadzenie</a></li><li><a href="#1">2. Konta i logowanie</a></li><li><a href="#2">3. Publiczna strona wydarzenia</a></li><li><a href="#3">4. Rejestracja na hackathon i drużyny</a></li><li><a href="#4">5. Panel uczestnika</a></li><li><a href="#5">6. Harmonogram i zapisy na warsztaty</a></li><li><a href="#6">7. Aktualności i ogłoszenia</a></li><li><a href="#7">8. Konkursy, oceny i głosowanie</a></li><li><a href="#8">9. Obecność (check-in QR)</a></li><li><a href="#9">10. Statystyki organizatora</a></li><li><a href="#10">11. Ankiety po wydarzeniu</a></li><li><a href="#11">12. Certyfikaty udziału</a></li><li><a href="#12">13. Powiadomienia i preferencje</a></li><li><a href="#13">14. Organizacja wydarzenia krok po kroku</a></li><li><a href="#14">15. Język, treści dwujęzyczne i wygląd</a></li><li><a href="#15">16. Testy i uruchamianie</a></li><li><a href="#16">17. Architektura w skrócie</a></li></ol></nav>
+<nav><ol><li><a href="#0">Wprowadzenie</a></li><li><a href="#1">Część I. Start: konto i logowanie</a></li><li><a href="#2">Część II. Uczestnik</a></li><li><a href="#3">Część III. Drużyny</a></li><li><a href="#4">Część IV. Harmonogram i warsztaty</a></li><li><a href="#5">Część V. Konkursy</a></li><li><a href="#6">Część VI. Ankiety, profil, powiadomienia, certyfikaty</a></li><li><a href="#7">Część VII. Organizator: utworzenie wydarzenia</a></li><li><a href="#8">Część VIII. Rejestracje i uczestnicy</a></li><li><a href="#9">Część IX. Drużyny organizatora</a></li><li><a href="#10">Część X. Agenda organizatora</a></li><li><a href="#11">Część XI. Aktualności i ogłoszenia</a></li><li><a href="#12">Część XII. Konkursy i jury</a></li><li><a href="#13">Część XIII. Zadania i zasoby</a></li><li><a href="#14">Część XIV. Obecność (check-in QR)</a></li><li><a href="#15">Część XV. Statystyki</a></li><li><a href="#16">Część XVI. Ankiety organizatora</a></li><li><a href="#17">Część XVII. Certyfikaty</a></li><li><a href="#18">Część XVIII. Język i wygląd</a></li><li><a href="#19">Część XIX. Uruchamianie i testy (dla zespołów technicznych)</a></li></ol></nav>
 <section id="0">
-<h2>1. Wprowadzenie</h2>
-<p>Hackathon Manager to platforma do prowadzenia hackathonów: od rejestracji uczestników, przez drużyny, agendę i konkursy, po oceny, statystyki, ankiety i certyfikaty. System obsługuje trzy główne role: uczestnika, organizatora (wraz ze współorganizatorami) oraz jurora zewnętrznego; konto administratora zarządza całej instancji.</p>
+<h2>Wprowadzenie</h2>
+<p>Hackathon Manager to platforma do pełnego cyklu hackathonu: rejestracja uczestników, drużyny, agenda z zapisami, konkursy z ocenami i głosowaniem, jury zewnętrzne, obecność QR, zasoby, statystyki, ankiety i certyfikaty PDF. Instrukcja prowadzi krok po kroku: najpierw ścieżka uczestnika, potem organizatora; każdy rozdział ilustruje zrzut ekranu z działającego systemu.</p>
 <ul>
-<li>Uczestnik — rejestruje się na wydarzenie, dołącza do drużyny, zapisuje się na warsztaty, zgłasza rozwiązania, głosuje i wypełnia ankiety.</li>
-<li>Organizator — tworzy wydarzenie, prowadzi rejestracje, drużyny, agendę, konkursy, jury, zasoby, statystyki, ankiety i certyfikaty.</li>
-<li>Juror — zewnętrzne konto zaproszone przez organizatora, ocenia wyznaczone kategorie konkursowe.</li>
-<li>Administrator — zarządza hackathonami i kontami w całej instancji.</li>
+<li>Uczestnik — rejestruje się na wydarzenie, dołącza do drużyny, zapisuje się na warsztaty, zgłasza i ocenia rozwiązania, głosuje, wypełnia ankiety, pobiera certyfikat.</li>
+<li>Organizator / współorganizator — tworzy i prowadzi wydarzenie: rejestracje, drużyny, agenda, aktualności, konkursy, jury, zadania, zasoby, statystyki, ankiety, certyfikaty.</li>
+<li>Juror — konto zaproszone przez organizatora; ocenia wyznaczone kategorie konkursowe.</li>
+<li>Administrator — zarządza wszystkimi hackathonami w instancji (w tej instalacji: admin@local.dev).</li>
 </ul>
-<p>Interfejs jest dwujęzyczny (polski i angielski) — przełącznik języka znajduje się w nagłówku aplikacji. Treści tworzone przez organizatora (artykuły, kategorie, agenda) mogą mieć dwie wersje językowe. Dostępny jest też tryb ciemny.</p>
+<p>Interfejs działa po polsku i angielsku (przełącznik w nagłówku); treści organizatora mogą mieć obie wersje. Dostępny jest tryb ciemny. Zrzuty w instrukcji pochodzą z instalacji demonstracyjnej z danymi seed (admin@local.dev / Admin123!, uczestnicy anna|jan|ola@local.dev / Participant123!).</p>
 </section>
 <section id="1">
-<h2>2. Konta i logowanie</h2>
-<p>Rejestracja konta odbywa się ze strony głównej („Register”). Po podaniu adresu e-mail i hasła system wysyła wiadomość z linkiem weryfikacyjnym — konto trzeba potwierdzić przed pierwszym logowaniem. Podczas rejestracji wymagana jest akceptacja regulaminu.</p>
-<ul>
-<li>Logowanie: adres e-mail + hasło. W przypadku zapomnienia hasła użyj opcji „Forgot password”.</li>
-<li>Uwierzytelnienie oparte jest o tokeny (JWT) z automatycznym odświeżaniem sesji.</li>
-<li>Profil i ustawienia konta (imię, język, preferencje powiadomień, certyfikaty) znajdziesz na stronie „Profile → Settings”.</li>
-</ul>
-<figure><img src="assets/02-login.png" alt="Ekran logowania"><figcaption>Ekran logowania</figcaption></figure>
+<h2>Część I. Start: konto i logowanie</h2>
+<h3>1.1. Lista hackathonów</h3>
+<p>Strona główna pokazuje wszystkie wydarzenia — lista jest publiczna, widoczna bez konta. Kliknięcie nazwy otwiera stronę wydarzenia.</p>
+<figure><img src="assets/d01-hackathon-list.png" alt="Strona główna: lista hackathonów (dostępna bez logowania)"><figcaption>Strona główna: lista hackathonów (dostępna bez logowania)</figcaption></figure>
+<h3>1.2. Rejestracja konta</h3>
+<p>Wejdź na „Zarejestruj się” i podaj imię i nazwisko, adres e-mail oraz hasło. System wysyła link weryfikacyjny — aktywuj konto z wiadomości, zanim zalogujesz się pierwszy raz.</p>
+<figure><img src="assets/d03-register.png" alt="Formularz rejestracji konta"><figcaption>Formularz rejestracji konta</figcaption></figure>
+<h3>1.3. Logowanie</h3>
+<p>Zaloguj się adresem e-mail i hasłem. Przy zapomnianym haśle użyj „Nie pamiętasz hasła?” — link resetu przyjdzie mailem. Sesja utrzymywana jest automatycznie (token odświeża się bez wylogowania).</p>
+<figure><img src="assets/d02-login.png" alt="Ekran logowania"><figcaption>Ekran logowania</figcaption></figure>
+<h3>1.4. Regulamin</h3>
+<p>Regulamin dostępny jest pod linkiem na stronie logowania i w stopce; jego akceptacja jest wymagana przy rejestracji konta.</p>
+<figure><img src="assets/d04-terms.png" alt="Regulamin serwisu"><figcaption>Regulamin serwisu</figcaption></figure>
 </section>
 <section id="2">
-<h2>3. Publiczna strona wydarzenia</h2>
-<p>Lista hackathonów i strona szczegółów wydarzenia są publiczne — można je otworzyć bez logowania i podzielić się linkiem z partnerami czy kandydatami. Osoba niezalogowana widzi tryb „Podgląd publiczny”: informacje o wydarzeniu, agendę, opublikowane aktualności i widoczne kategorie konkursowe.</p>
-<p>Przycisk „Zarejestruj się” prowadzi do rejestracji konta i zgłoszenia udziału. Dane prywatne (zgłoszenia drużyn, rankingi, statystyki, listy obecności) nie są dostępne publicznie.</p>
-<figure><img src="assets/01-public-agenda.png" alt="Widok publiczny wydarzenia (agenda)"><figcaption>Widok publiczny wydarzenia (agenda)</figcaption></figure>
+<h2>Część II. Uczestnik</h2>
+<h3>2.1. Publiczny podgląd wydarzenia</h3>
+<p>Strona wydarzenia dostępna jest bez logowania: sekcje Informacje, Harmonogram, Aktualności i Kategorie pokazują dane publiczne, a baner „Podgląd publiczny” prowadzi do rejestracji. Możesz udostępnić ten link partnerom i kandydatom.</p>
+<figure><img src="assets/d05-public-details.png" alt="Publiczny widok wydarzenia (Informacje)"><figcaption>Publiczny widok wydarzenia (Informacje)</figcaption></figure>
+<figure><img src="assets/d06-public-agenda.png" alt="Publiczna agenda z przyciskiem pobrania kalendarza (ICS)"><figcaption>Publiczna agenda z przyciskiem pobrania kalendarza (ICS)</figcaption></figure>
+<p>Zakładka Aktualności pokazuje opublikowane wpisy, Kategorie — widoczne kategorie konkursowe (bez zgłoszeń i rankingów, które są prywatne).</p>
+<figure><img src="assets/d07-public-news.png" alt="Publiczne aktualności wydarzenia"><figcaption>Publiczne aktualności wydarzenia</figcaption></figure>
+<h3>2.2. Zgłoszenie udziału</h3>
+<p>Zalogowany uczestnik rejestruje się przyciskiem na stronie wydarzenia. Jeśli organizator ustawił pytania rejestracyjne, formularz wymaga odpowiedzi; jeśli wydarzenie ma drużyny — można tu utworzyć drużynę albo podać kod zaproszenia istniejącej.</p>
+<p>Po wysłaniu zgłoszenia jego status (oczekujące) zmienia organizator — o akceptacji dostaniesz powiadomienie.</p>
+<h3>2.3. Strefa uczestnika</h3>
+<p>Po akceptacji zgłoszenia strefa uczestnika („Strefa uczestnika” na stronie wydarzenia) staje się Twoim centrum: przegląd wydarzenia, zasoby, aktualności, konkursy, harmonogram, ankiety i tablica drużyn.</p>
+<figure><img src="assets/d10-participant-overview.png" alt="Strefa uczestnika: przegląd hackathonu"><figcaption>Strefa uczestnika: przegląd hackathonu</figcaption></figure>
+<figure><img src="assets/d09-participant-details.png" alt="Strona wydarzenia z perspektywy zalogowanego uczestnika"><figcaption>Strona wydarzenia z perspektywy zalogowanego uczestnika</figcaption></figure>
+<h3>2.4. Aktualności i ogłoszenia</h3>
+<p>Zakładka Aktualności listuje wpisy organizatora w Twoim języku. Ogłoszenia (komunikaty operacyjne) pojawiają się dodatkowo na pasku u góry każdej strony wydarzenia — pasek odświeża się co minutę i można go ukryć.</p>
+<figure><img src="assets/d11-participant-news.png" alt="Aktualności w strefie uczestnika"><figcaption>Aktualności w strefie uczestnika</figcaption></figure>
+<h3>2.5. Zasoby</h3>
+<p>Zakładka „Moje zasoby” pokazuje dane dostępowe i materiały przydzielone Twojej drużynie przez organizatora (np. klucze API, dane testowe).</p>
+<figure><img src="assets/d14-participant-resources.png" alt="Moje zasoby przydzielone drużynie"><figcaption>Moje zasoby przydzielone drużynie</figcaption></figure>
 </section>
 <section id="3">
-<h2>4. Rejestracja na hackathon i drużyny</h2>
-<p>Zalogowany uczestnik rejestruje się na wydarzenie z jego strony szczegółów (okno rejestracji ustala organizator). Jeśli wydarzenie przewiduje drużyny, uczestnik podczas rejestracji może utworzyć nową drużynę albo dołączyć do istniejącej kodem zaproszenia.</p>
-<p>Status zgłoszenia (oczekujące / zaakceptowane / odrzucone) zmienia organizator; uczestnik dostaje o tym powiadomienie w aplikacji i opcjonalnie e-mail.</p>
-<h3>Tablica rekrutacyjna drużyn</h3>
-<p>Drużyny szukające członków mogą włączyć rekrutację (przełącznik „Rekrutuje”). Wtedy pojawiają się na tablicy w strefie uczestnika: nazwa, zajętość i liczba wolnych miejsc. Uczestnik aplikuje przyciskiem „Aplikuj” (opcjonalnie z wiadomością), może też wycofać podanie, dopóki nie zostało rozpatrzone. Organizator akceptuje lub odrzuca podania — akceptacja od razu dołącza uczestnika do drużyny (z poszanowaniem limitu miejsc).</p>
-<figure><img src="assets/07-teams-board.png" alt="Tablica rekrutacyjna drużyn z aplikacją o dołączenie"><figcaption>Tablica rekrutacyjna drużyn z aplikacją o dołączenie</figcaption></figure>
+<h2>Część III. Drużyny</h2>
+<h3>3.1. Drużyny i tablica rekrutacyjna</h3>
+<p>Jeśli wydarzenie przewiduje drużyny, uczestnik należy do drużyny (własnej lub dołączonej kodem). Drużyny szukające członków włączają rekrutację i pojawiają się na tablicy: nazwa, zajętość i wolne miejsca.</p>
+<figure><img src="assets/d15-teams-board.png" alt="Tablica rekrutacyjna drużyn"><figcaption>Tablica rekrutacyjna drużyn</figcaption></figure>
+<h3>3.2. Aplikowanie o dołączenie</h3>
+<p>Przycisk „Aplikuj” otwiera formularz z opcjonalną wiadomością do organizatora. Podanie można wycofać, dopóki jest nierozpatrzone. Organizator akceptuje (co od razu dołącza Cię do drużyny) albo odrzuca.</p>
+<figure><img src="assets/d39-teams-board-apply.png" alt="Podanie o dołączenie do drużyny z wiadomością"><figcaption>Podanie o dołączenie do drużyny z wiadomością</figcaption></figure>
 </section>
 <section id="4">
-<h2>5. Panel uczestnika</h2>
-<p>Strefa uczestnika („Participant area”) to centrum wydarzenia. Znajdziesz w niej zakładki: przegląd hackathonu, aktualności, konkursy, harmonogram, tablicę drużyn, ankiety oraz przydzielone zasoby (np. dane dostępowe). Wszystkie funkcje opisane w dalszych rozdziałach są dostępne właśnie stąd.</p>
+<h2>Część IV. Harmonogram i warsztaty</h2>
+<h3>4.1. Agenda i zapisy</h3>
+<p>Zakładka Harmonogram pokazuje punkty programu pogrupowane po dniach. Na punkty z limitem miejsc zapisujesz się przyciskiem „Zapisz się”; stan zapisu widać na plakietce (Zapisany / W kolejce). Zapisy można wycofać przyciskiem „Wypisz się”.</p>
+<figure><img src="assets/d13-participant-agenda.png" alt="Agenda z zapisami na warsztaty"><figcaption>Agenda z zapisami na warsztaty</figcaption></figure>
+<h3>4.2. Kolejka rezerwowa</h3>
+<p>Gdy limit miejsc się wyczerpie, trafiasz na listę rezerwową z widoczną pozycją w kolejce. Jeśli ktoś się wypisze, pierwsza osoba z kolejki awansuje automatycznie i dostaje powiadomienie o miejscu.</p>
+<figure><img src="assets/d38-waitlist.png" alt="Kolejka rezerwowa z pozycją uczestnika"><figcaption>Kolejka rezerwowa z pozycją uczestnika</figcaption></figure>
+<h3>4.3. Kalendarz (ICS)</h3>
+<p>Przycisk „Dodaj do kalendarza” pobiera plik ICS z całą agendą — importuje się do Google Calendar, Outlooka i innych. Plik jest publiczny.</p>
 </section>
 <section id="5">
-<h2>6. Harmonogram i zapisy na warsztaty</h2>
-<p>Organizator buduje agendę wydarzenia: wykłady, warsztaty, punkty kontrolne, przerwy — każdy punkt ma godzinę, miejsce i opcjonalny limit miejsc. Agenda jest publiczna, a każdy (także niezalogowany) może pobrać plik kalendarza (ICS) przyciskiem „Dodaj do kalendarza”.</p>
-<h3>Zapisy i kolejka rezerwowa</h3>
-<p>Na punkty z limitem miejsc uczestnicy zapisują się przyciskiem „Zapisz się”. Po zapełnieniu limitu kolejne osoby trafiają na listę rezerwową — widzą swoją pozycję w kolejce. Gdy ktoś się wypisze, pierwsza osoba z kolejki automatycznie awansuje i dostaje powiadomienie. Organizator widzi w panelu zarządzania zarówno listę zapisanych, jak i kolejkę.</p>
-<figure><img src="assets/05-participant-signed-up.png" alt="Zapis na warsztat — potwierdzenie"><figcaption>Zapis na warsztat — potwierdzenie</figcaption></figure><figure><img src="assets/06-participant-waitlist.png" alt="Kolejka rezerwowa z pozycją"><figcaption>Kolejka rezerwowa z pozycją</figcaption></figure>
+<h2>Część V. Konkursy</h2>
+<h3>5.1. Kategorie i zgłoszenia</h3>
+<p>Zakładka Konkursy pokazuje kategorie konkursowe z terminami. Twoja drużyna wysyła zgłoszenie (link do repozytorium GitHub) formularzem w kategorii — jedna drużyna, jedno zgłoszenie na kategorię; przed terminem można je zaktualizować.</p>
+<figure><img src="assets/d34-participant-categories-entries.png" alt="Kategorie konkursowe w strefie uczestnika"><figcaption>Kategorie konkursowe w strefie uczestnika</figcaption></figure>
+<figure><img src="assets/d35-entries-list.png" alt="Lista zgłoszeń w kategorii"><figcaption>Lista zgłoszeń w kategorii</figcaption></figure>
+<h3>5.2. Głosowanie uczestników (Community Choice)</h3>
+<p>Jeśli organizator włączył głosowanie, w kategorii pojawia się sekcja „Głosowanie”: zagłosuj na dowolną drużynę poza własną, zmień lub wycofaj głos przed terminem zamknięcia. Jeden uczestnik = jeden głos na kategorię.</p>
+<figure><img src="assets/d37-community-voting.png" alt="Sekcja głosowania Community Choice"><figcaption>Sekcja głosowania Community Choice</figcaption></figure>
+<h3>5.3. Ranking i Twoja ocena</h3>
+<p>Gdy organizator udostępni wyniki, w kategorii pojawia się sekcja „Wasza ocena”: punkty łączne, punkty per kryterium i feedback jurorski dla Twojej drużyny. Pełny ranking zgłoszeń widać w panelu organizatora (rozdz. 12.2).</p>
+<figure><img src="assets/d36-leaderboard.png" alt="Ranking kategorii w panelu organizatora"><figcaption>Ranking kategorii w panelu organizatora</figcaption></figure>
 </section>
 <section id="6">
-<h2>7. Aktualności i ogłoszenia</h2>
-<p>Organizator publikuje artykuły w zakładce „Aktualności”: mogą być szkicem albo opublikowane, każda z wersją polską i angielską. Publikacja wysyła powiadomienie uczestnikom (zgodnie z ich preferencjami).</p>
-<p>Ogłoszenia to artykuły oznaczone flagą „Ogłoszenie” — publikują się natychmiast i pojawiają się na czerwonym pasku u góry strony (z możliwością ukrycia). Są przeznaczone na komunikaty operacyjne typu „prezentacje za 5 minut”. Pasek odświeża się automatycznie co minutę.</p>
+<h2>Część VI. Ankiety, profil, powiadomienia, certyfikaty</h2>
+<h3>6.1. Ankiety</h3>
+<p>Zakładka Ankiety listuje otwarte ankiety (zwykle po wydarzeniu). Pytania skala 1–5 odpowiadasz zaznaczeniem wartości, pytania tekstowe — wpisaniem komentarza; pola obowiązkowe oznaczono gwiazdką. Po wysłaniu ankieta dostaje plakietkę „Wypełniona” — każdy głosuje tylko raz.</p>
+<figure><img src="assets/d16-surveys.png" alt="Formularz ankiety zwrotnej"><figcaption>Formularz ankiety zwrotnej</figcaption></figure>
+<h3>6.2. Profil i preferencje powiadomień</h3>
+<p>Strona „Profil → Ustawienia” pozwala zmienić imię i język interfejsu oraz skonfigurować powiadomienia: dla każdego typu zdarzenia (status zgłoszenia, nowe artykuły, kategorie, zmiany drużyny, agenda, awans z kolejki) osobno włączasz kanał w aplikacji i e-mail.</p>
+<figure><img src="assets/d17-profile-settings.png" alt="Ustawienia profilu z preferencjami powiadomień"><figcaption>Ustawienia profilu z preferencjami powiadomień</figcaption></figure>
+<h3>6.3. Powiadomienia</h3>
+<p>Dzwonek w nagłówku otwiera listę powiadomień nieprzeczytanych; kliknięcie przenosi do miejsca zdarzenia (np. strony wydarzenia). Nieprzeczytane licznik znika po obejrzeniu.</p>
+<h3>6.4. Certyfikat udziału</h3>
+<p>Po wystawieniu certyfikatów przez organizatora sekcja „Certyfikaty” w profilu pozwala pobrać własny PDF. Każdy certyfikat ma publiczny link weryfikacyjny (rozdz. 9.4) — możesz go przekazać pracodawcy lub uczelni.</p>
 </section>
 <section id="7">
-<h2>8. Konkursy, oceny i głosowanie</h2>
-<p>Organizator tworzy kategorie konkursowe z kryteriami oceny (np. „Pomysł — 10 pkt”) i terminem zgłoszeń. Drużyny wysyłają zgłoszenia (link do repozytorium GitHub) ze strefy uczestnika — jedna drużyna, jedno zgłoszenie na kategorię.</p>
-<h3>Ocenianie</h3>
-<p>Po upływie terminu zgłoszeń organizator (albo zaproszony juror) ocenia zgłoszenia według kryteriów, wystawia punkty i opinię. Ranking kategorii jest widoczny dla uczestników, gdy organizator udostępni wyniki.</p>
-<h3>Jury zewnętrzne</h3>
-<p>Organizator może zaproszić mailem jurorów zewnętrznych i przypisać im konkretne kategorie. Juror loguje się zwykłym kontem i widzi wyłącznie swoje kategorie: listy zgłoszeń, ocenianie i rankingi.</p>
-<h3>Głosowanie uczestników (Community Choice)</h3>
-<p>Organizator może włączyć głosowanie na kategorię (z opcjonalnym terminem zamknięcia). Każdy zaakceptowany uczestnik ma jeden głos na kategorię, nie może głosować na własną drużynę, może zmienić lub wycofać głos przed terminem. Liczba głosów wchodzi do statystyk kategorii.</p>
+<h2>Część VII. Organizator: utworzenie wydarzenia</h2>
+<h3>7.1. Nowy hackathon</h3>
+<p>Administrator tworzy wydarzenie z listy hackathonów („Utwórz hackathon”): nazwa, opis, daty, okno rejestracji, limit uczestników i maksymalna wielkość drużyny. Rejestracja otwiera się automatycznie w momencie rejestracji na wydarzenie; szczegóły okna edytuje się w ustawieniach.</p>
+<figure><img src="assets/d18-create-hackathon.png" alt="Formularz tworzenia hackathonu"><figcaption>Formularz tworzenia hackathonu</figcaption></figure>
+<h3>7.2. Strona wydarzenia organizatora</h3>
+<p>Strona wydarzenia organizatora ma zakładki: Informacje, Współorganizatorzy, Zadania, Aktualności, Konkursy, Drużyny, Statystyki, Ankiety, Certyfikaty, Harmonogram, Jury i Uczestnicy. Współorganizatorzy mają te same prawa co organizator.</p>
+<figure><img src="assets/d19-manager-info.png" alt="Strona wydarzenia w widoku organizatora"><figcaption>Strona wydarzenia w widoku organizatora</figcaption></figure>
+<h3>7.3. Współorganizatorzy</h3>
+<p>W zakładce Współorganizatorzy dodajesz osoby po adresie e-mail (wyszukiwarka podpowiada konta) — uzyskują pełne prawa do wydarzenia.</p>
+<figure><img src="assets/d20-coorganizers.png" alt="Zarządzanie współorganizatorami"><figcaption>Zarządzanie współorganizatorami</figcaption></figure>
 </section>
 <section id="8">
-<h2>9. Obecność (check-in QR)</h2>
-<p>Organizator otwiera sesję check-in z kodem QR (wyświetlanym na ekranie wydarzenia). Uczestnicy skanują kod i potwierdzają obecność w aplikacji. Obecności zasilają statystyki frekwencji i są warunkiem wystawienia certyfikatu udziału.</p>
+<h2>Część VIII. Rejestracje i uczestnicy</h2>
+<h3>8.1. Pytania rejestracyjne</h3>
+<p>Na stronie „Pytania” (zakładka Uczestnicy → Pytania) definiujesz pytania zadawane w formularzu zgłoszenia; każde może być obowiązkowe. Kolejność i treść edytujesz przed otwarciem rejestracji.</p>
+<figure><img src="assets/d21-questions-setup.png" alt="Konfiguracja pytań rejestracyjnych"><figcaption>Konfiguracja pytań rejestracyjnych</figcaption></figure>
+<h3>8.2. Rozpatrywanie zgłoszeń</h3>
+<p>W widoku Zgłoszenia widzisz wszystkich kandydatów z odpowiedziami, drużyną i statusem. Przyciski akceptują lub odrzucają zgłoszenie; uczestnik dostaje powiadomienie (wg swoich preferencji). Listę można wyeksportować do CSV.</p>
+<figure><img src="assets/d22-registrations.png" alt="Lista zgłoszeń z akcjami i eksportem CSV"><figcaption>Lista zgłoszeń z akcjami i eksportem CSV</figcaption></figure>
 </section>
 <section id="9">
-<h2>10. Statystyki organizatora</h2>
-<p>Zakładka „Statystyki” na stronie wydarzenia agreguje dane w czasie zbliżonym do rzeczywistego (cache 60 s): zgłoszenia wg statusów z krzywą dzienną, frekwencja (check-in vs zaakceptowani), drużyny (pełne / z wolnymi miejscami / średnia wielkość), kategorie konkursowe (zgłoszenia, oceny, średnie ocen, głosy), zadania (rozwiązania, oceny) oraz zasoby (przypisane / dostępne). Wykres dzienny zbudowany jest w czystym CSS — bez zewnętrznych bibliotek.</p>
-<figure><img src="assets/03-organizer-stats.png" alt="Panel statystyk: KPI, kategorie i wykres rejestracji"><figcaption>Panel statystyk: KPI, kategorie i wykres rejestracji</figcaption></figure>
+<h2>Część IX. Drużyny organizatora</h2>
+<h3>9.1. Zarządzanie drużynami</h3>
+<p>Zakładka Drużyny: tworzysz drużyny, zmieniasz nazwy, przenosisz uczestników między drużynami („Przenieś uczestnika”) lub wypisujesz ich („Wypisz z drużyny”). Przełącznik „Rekrutuje” decyduje o widoczności na tablicy rekrutacyjnej.</p>
+<figure><img src="assets/d23-manager-teams.png" alt="Panel drużyn organizatora"><figcaption>Panel drużyn organizatora</figcaption></figure>
+<h3>9.2. Podania o dołączenie</h3>
+<p>Przycisk „Podania (N)” otwiera listę podań z tablicy rekrutacyjnej: wiadomość kandydata oraz akcje „Akceptuj” (dołącza do drużyny, jeśli jest miejsce) i „Odrzuć”.</p>
+<figure><img src="assets/d42-team-applications.png" alt="Rozpatrywanie podań o dołączenie do drużyny"><figcaption>Rozpatrywanie podań o dołączenie do drużyny</figcaption></figure>
 </section>
 <section id="10">
-<h2>11. Ankiety po wydarzeniu</h2>
-<p>Organizator tworzy ankiety z pytaniami typu skala 1–5 lub tekst (opcjonalnie obowiązkowymi) i otwiera je np. po zakończeniu wydarzenia. Uczestnik widzi ankiety w zakładce „Ankiety”, wypełnia je raz, a status „Wypełniona” potwierdza wysyłkę.</p>
-<p>Wyniki (średnie, rozkład ocen, odpowiedzi tekstowe) są dostępne dla organizatora w widoku ankiety — przydatne do retrospektywy i raportów.</p>
-<figure><img src="assets/08-surveys.png" alt="Formularz ankiety w strefie uczestnika"><figcaption>Formularz ankiety w strefie uczestnika</figcaption></figure>
+<h2>Część X. Agenda organizatora</h2>
+<h3>10.1. Punkty programu</h3>
+<p>Zakładka Harmonogram: „Dodaj punkt programu” otwiera formularz — tytuł i opis w wersji PL i EN (zakładki), godziny, miejsce, rodzaj (wykład / warsztat / punkt kontrolny / przerwa), opcjonalny limit miejsc i przełącznik zapisów. Uczestnicy dostają powiadomienie o nowym punkcie.</p>
+<figure><img src="assets/d27-manager-agenda.png" alt="Panel agendy z listą punktów programu"><figcaption>Panel agendy z listą punktów programu</figcaption></figure>
+<h3>10.2. Lista zapisanych i kolejki</h3>
+<p>Przycisk „Zapisani” przy punkcie z limitem otwiera dialog: lista zapisanych oraz kolejka rezerwowa (z pozycjami). Awans z kolejki następuje automatycznie po wypisaniu uczestnika.</p>
+<figure><img src="assets/d43-signups-dialog.png" alt="Dialog zapisów: uczestnicy i kolejka rezerwowa"><figcaption>Dialog zapisów: uczestnicy i kolejka rezerwowa</figcaption></figure>
 </section>
 <section id="11">
-<h2>12. Certyfikaty udziału</h2>
-<p>Organizator generuje certyfikaty PDF jednym klikkiem — system wystawia je wszystkim uczestnikom ze statusem „zaakceptowany” i odnotowaną obecnością. Certyfikaty są idempotentne (ponowne generowanie pomija już wystawione).</p>
-<figure><img src="assets/04-organizer-certificates.png" alt="Panel certyfikatów organizatora"><figcaption>Panel certyfikatów organizatora</figcaption></figure><figure><img src="assets/10-certificate-valid.png" alt="Publiczna strona weryfikacji"><figcaption>Publiczna strona weryfikacji</figcaption></figure>
-<p>Uczestnik pobiera swój certyfikat ze strony profilu („Certyfikaty → Pobierz PDF”). Każdy certyfikat ma publiczny adres weryfikacyjny — pracodawca lub uczelnia może sprawdzić autentyczność bez konta: strona pokazuje odbiorcę, wydarzenie, datę wystawienia i status „Ważny”.</p>
-<figure><img src="assets/09-certificate-verification.png" alt="Weryfikacja nieistniejącego certyfikatu — komunikat kontrolny"><figcaption>Weryfikacja nieistniejącego certyfikatu — komunikat kontrolny</figcaption></figure>
+<h2>Część XI. Aktualności i ogłoszenia</h2>
+<h3>11.1. Artykuły</h3>
+<p>Zakładka Aktualności: „Dodaj wpis” otwiera edytor z zakładkami PL/EN (plakietka sygnalizuje brak tłumaczenia), przełącznikiem publikacji i flagą „Ogłoszenie”. Publikacja (i każde ogłoszenie) wysyła powiadomienia uczestnikom. Ogłoszenia są publikowane natychmiast i trafiają na pasek na górze stron wydarzenia.</p>
+<figure><img src="assets/d24-manager-articles.png" alt="Panel aktualności z listą wpisów"><figcaption>Panel aktualności z listą wpisów</figcaption></figure>
+<figure><img src="assets/d25-article-form.png" alt="Formularz wpisu z zakładkami PL/EN i flagą ogłoszenia"><figcaption>Formularz wpisu z zakładkami PL/EN i flagą ogłoszenia</figcaption></figure>
 </section>
 <section id="12">
-<h2>13. Powiadomienia i preferencje</h2>
-<p>System wysyła powiadomienia w aplikacji (dzwonek w nagłówku) oraz e-maile. Uczestnik decyduje o każdym typie osobno — na stronie profilu w sekcji „Powiadomienia” przełącznikami włącza/wyłącza kanał (aplikacja / e-mail) dla zdarzeń: zmiana statusu zgłoszenia, nowy artykuł, nowa kategoria konkursowa, zmiana drużyny, nowy punkt agendy, awans z kolejki rezerwowej.</p>
+<h2>Część XII. Konkursy i jury</h2>
+<h3>12.1. Kategorie konkursowe</h3>
+<p>Zakładka Konkursy: „Dodaj kategorię” — nazwa i opis (PL/EN), termin zgłoszeń, kryteria oceny (nazwa + maks. punktów). Przełączniki sterują widocznością wyników, głosowaniem i jego terminem.</p>
+<figure><img src="assets/d26-manager-competitions.png" alt="Panel kategorii konkursowych"><figcaption>Panel kategorii konkursowych</figcaption></figure>
+<h3>12.2. Zgłoszenia i ocenianie</h3>
+<p>Po terminie zgłoszeń otwórz listę zgłoszeń kategorii i oceń każde: punkty per kryterium, ocena łączna i feedback. Zapis oceny lockuje edycję po terminie; ranking udostępniasz uczestnikom przełącznikiem wyników.</p>
+<figure><img src="assets/d40-manager-entries.png" alt="Lista zgłoszeń kategorii w widoku organizatora"><figcaption>Lista zgłoszeń kategorii w widoku organizatora</figcaption></figure>
+<figure><img src="assets/d41-evaluation-form.png" alt="Formularz oceny zgłoszenia z kryteriami"><figcaption>Formularz oceny zgłoszenia z kryteriami</figcaption></figure>
+<h3>12.3. Jury zewnętrzne</h3>
+<p>Zakładka Jury: „Dodaj jurora” (adres e-mail istniejącego konta) i przypisanie kategorii. Juror loguje się zwykłym kontem i widzi wyłącznie przypisane kategorie: zgłoszenia, ocenianie (ten sam formularz) i rankingi.</p>
+<figure><img src="assets/d28-manager-jury.png" alt="Panel jury z przypisaniami kategorii"><figcaption>Panel jury z przypisaniami kategorii</figcaption></figure>
 </section>
 <section id="13">
-<h2>14. Organizacja wydarzenia krok po kroku</h2>
-<ol>
-<li>Utwórz hackathon (nazwa, opis, daty, okno rejestracji, limit uczestników, maks. drużyna) — dostępne dla administratora.</li>
-<li>Dodaj współorganizatorów w zakładce „Współorganizatorzy”.</li>
-<li>Skonfiguruj pytania rejestracyjne (zakładka „Pytania”) i otwórz rejestrację.</li>
-<li>Rozpatruj zgłoszenia w zakładce „Uczestnicy” (akceptuj / odrzucaj).</li>
-<li>Prowadź drużyny w zakładce „Drużyny”: twórz, przenoś uczestników, rozpatruj podania z tablicy rekrutacyjnej.</li>
-<li>Zbuduj agendę („Agenda”): punkty programu, limity miejsc, zapisy; udostępnij ICS.</li>
-<li>Opublikuj aktualności i ogłoszenia; twórz kategorie konkursowe z kryteriami.</li>
-<li>W dniu wydarzenia: sesje check-in QR, przydziel zasoby (dane dostępowe) drużynom.</li>
-<li>Po terminie zgłoszeń: oceniaj (sam lub z jurorami), włącz głosowanie community, udostępnij wyniki.</li>
-<li>Po wydarzeniu: ankiety, statystyki, certyfikaty.</li>
-</ol>
-<p>Współorganizatorzy mają te same prawa co organizator wydarzenia (poza usuwaniem wydarzenia).</p>
+<h2>Część XIII. Zadania i zasoby</h2>
+<h3>13.1. Zadania hackathonowe</h3>
+<p>Zakładka Zadania: definiujesz zadania z kryteriami oceny; drużyny wysyłają rozwiązania (link do repo), a Ty je oceniasz po terminie. Statystyki zadań (liczba zgłoszeń i ocen) widać w panelu Statystyki.</p>
+<figure><img src="assets/d29-manager-tasks.png" alt="Panel zadań hackathonowych"><figcaption>Panel zadań hackathonowych</figcaption></figure>
+<h3>13.2. Zasoby</h3>
+<p>Zasoby (sekrety typu klucze API) tworzysz w odpowiednim panelu wydarzenia, grupujesz w zasoby i przydzielasz drużynom; uczestnicy widzą przydzielone wartości w zakładce „Moje zasoby”. Dostęp do wartości jest audytowany.</p>
 </section>
 <section id="14">
-<h2>15. Język, treści dwujęzyczne i wygląd</h2>
-<p>Przycisk „Change language” przełącza interfejs między polskim a angielskim; wybór zapamiętywany jest w profilu użytkownika. Organizator może dla artykułów, kategorii i punktów agendy podać obie wersje (zakładki PL/EN w formularzu); uczestnik widzi treść w swoim języku, z awaryjnym powom do drugiej wersji. Panel organizatora oznacza treści bez tłumaczenia plakietką „brak tłumaczenia EN”. Tryb ciemny włącza się przełącznikiem w nagłówku i zapamiętuje wybór.</p>
+<h2>Część XIV. Obecność (check-in QR)</h2>
+<p>Na stronie Obecność organizator otwiera sesję check-in — system generuje kod QR do wyświetlenia na ekranie wydarzenia. Uczestnicy skanują kod i potwierdzają obecność w aplikacji. Obecność jest warunkiem wystawienia certyfikatu i zasila statystyki frekwencji.</p>
+<figure><img src="assets/d33-attendance.png" alt="Strona obecności organizatora"><figcaption>Strona obecności organizatora</figcaption></figure>
 </section>
 <section id="15">
-<h2>16. Testy i uruchamianie</h2>
-<p>Testy E2E (Playwright) przechodzą pełne ścieżki: publiczny podgląd, logowanie, statystyki i certyfikaty organizatora, zapis i kolejka rezerwowa, tablica drużyn, ankieta i weryfikacja certyfikatu. Suite seeduje własne dane przez API (hackathon, agenda, artykuł, kategoria, ankieta, rejestracje) i robi screenshoty do dokumentacji.</p>
-<pre># uruchomienie pełnego stacku
-ENV=local docker compose up -d --build
-
-# seed danych demo (admin@local.dev / Admin123!)
-docker compose exec backend python -m scripts.seed
-
-# testy E2E z CI (Playwright + Chromium)
-cd frontend &amp;&amp; npx playwright test</pre>
-<p>Testy jednostkowe: backend — pytest w kontenerze (658 testów), frontend — vitest + React Testing Library (298 testów). Walidacja stylu: ruff + black (backend), eslint + tsc (frontend).</p>
+<h2>Część XV. Statystyki</h2>
+<p>Zakładka Statystyki agreguje: zgłoszenia wg statusów z krzywą dzienną, frekwencję (check-in vs zaakceptowani), drużyny (pełne / z wolnymi miejscami / średnia wielkość), kategorie (zgłoszenia, oceny, średnie, głosy), zadania i zasoby. Dane cache&#x27;owane są na 60 sekund. Wykres dzienny rysowany jest w czystym CSS.</p>
+<figure><img src="assets/d30-manager-stats.png" alt="Panel statystyk: KPI, tabele i wykres rejestracji"><figcaption>Panel statystyk: KPI, tabele i wykres rejestracji</figcaption></figure>
 </section>
 <section id="16">
-<h2>17. Architektura w skrócie</h2>
+<h2>Część XVI. Ankiety organizatora</h2>
+<p>Zakładka Ankiety: „Dodaj ankietę” — tytuł, opis i edytor pytań (typ skala 1–5 lub tekst, obowiązkowość), przełącznik „Otwarta” steruje oknem wypełniania. Licznik odpowiedzi pokazuje zasięg.</p>
+<figure><img src="assets/d31-manager-surveys.png" alt="Panel ankiet organizatora"><figcaption>Panel ankiet organizatora</figcaption></figure>
+<p>Przycisk „Wyniki” pokazuje agregacje: średnie i rozkład ocen (słupki CSS) oraz odpowiedzi tekstowe — materiał na retrospektywy i raporty.</p>
+<figure><img src="assets/d44-survey-results.png" alt="Wyniki ankiety: średnia, rozkład i odpowiedzi"><figcaption>Wyniki ankiety: średnia, rozkład i odpowiedzi</figcaption></figure>
+</section>
+<section id="17">
+<h2>Część XVII. Certyfikaty</h2>
+<h3>17.1. Generowanie</h3>
+<p>Zakładka Certyfikaty: „Generuj certyfikaty” wystawia PDF wszystkim uczestnikom zaakceptowanym z odnotowaną obecnością (check-in). Operacja jest idempotentna — ponowne kliknięcie pomija już wystawione; wynik pokazuje liczbę utworzonych i pominiętych.</p>
+<figure><img src="assets/d45-manager-certificates-list.png" alt="Panel certyfikatów z listą wystawionych"><figcaption>Panel certyfikatów z listą wystawionych</figcaption></figure>
+<h3>17.2. Weryfikacja publiczna</h3>
+<p>Każdy certyfikat ma publiczny adres weryfikacyjny — strona pokazuje odbiorcę, wydarzenie, datę i status „Ważny”. Niepoprawny adres wyświetla komunikat kontrolny. Uczestnik pobiera swój PDF z profilu.</p>
+<figure><img src="assets/d46-certificate-valid.png" alt="Publiczna strona weryfikacji certyfikatu"><figcaption>Publiczna strona weryfikacji certyfikatu</figcaption></figure>
+<figure><img src="assets/d47-certificate-not-found.png" alt="Weryfikacja nieistniejącego certyfikatu"><figcaption>Weryfikacja nieistniejącego certyfikatu</figcaption></figure>
+</section>
+<section id="18">
+<h2>Część XVIII. Język i wygląd</h2>
+<p>Przycisk zmiany języka w nagłówku przełącza interfejs PL/EN; wybór zapisuje się w profilu. Treści organizatora (artykuły, kategorie, agenda) mają zakładki PL/EN w formularzach; uczestnik widzi wersję w swoim języku z awaryjnym powrotem do drugiej wersji, a panel organizatora oznacza braki tłumaczeń plakietką. Tryb ciemny włącza się przełącznikiem w nagłówku.</p>
+</section>
+<section id="19">
+<h2>Część XIX. Uruchamianie i testy (dla zespołów technicznych)</h2>
+<pre># pełny stack (backend, frontend, bazy, redis, mailhog)
+ENV=local docker compose up -d --build
+
+# dane demo (idempotentne)
+docker compose exec backend python -m scripts.seed
+
+# testy backendu / frontendu / e2e
+docker compose run --rm backend pytest tests/ -q
+cd frontend &amp;&amp; npx vitest run
+npx playwright test</pre>
 <ul>
-<li>Backend: FastAPI + SQLAlchemy (async) + PostgreSQL + Redis (cache, rate limity) + Alembic (migracje 0001–0041).</li>
-<li>Frontend: React 19 + TypeScript + Tailwind v4 + shadcn/ui; i18n PL/EN w jednym module.</li>
-<li>Powiadomienia: in-app w transakcji, e-maile przez SMTP (dev: MailHog), gating per preferencje użytkownika.</li>
-<li>Certyfikaty: generator PDF (reportlab) po stronie serwera; publiczna weryfikacja po UUID.</li>
-<li>Testy: pytest / vitest / Playwright E2E + CodeQL + audyty zależności w CI.</li>
+<li>Backend: FastAPI + SQLAlchemy async + PostgreSQL + Redis + Alembic (migracje 0001–0041); 658 testów.</li>
+<li>Frontend: React 19 + TypeScript + Tailwind v4 + shadcn/ui; 298 testów vitest.</li>
+<li>E2E: Playwright — 7 scenariuszy pełnoprzepływowych ze screenshotami; suite seeduje własne dane przez API.</li>
+<li>CI: testy jednostkowe, e2e na pełnym stacku, CodeQL, audyty zależności; formatowanie black/ruff/eslint.</li>
 </ul>
+<p>Ta instrukcja (HTML i PDF) jest generowana skryptem scripts/docs/generate_docs.py; zrzuty ekranu zbiera scripts/docs/capture.mjs na danych seed.</p>
 </section>
 </main>
 <footer>Hackathon Manager · dokumentacja wygenerowana automatycznie</footer>
