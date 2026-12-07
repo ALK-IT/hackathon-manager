@@ -10,7 +10,6 @@ test.beforeAll({ timeout: 180_000 }, async ({ request }) => {
 })
 
 test('public preview shows agenda, news and register CTA without login', async ({
-  page,
   browser,
 }) => {
   const anonymous = await browser.newContext()
@@ -121,7 +120,7 @@ test('second participant lands on the waitlist', async ({ page }) => {
   })
 })
 
-test('participant fills in a feedback survey', async ({ page, request }) => {
+test('participant fills in a feedback survey', async ({ page }) => {
   await page.goto('/login')
   await page.getByLabel('Email').fill('anna@local.dev')
   await page.getByLabel('Password').fill('Participant123!')
