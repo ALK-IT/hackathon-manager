@@ -46,6 +46,9 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:8000/health && break; sleep 2; done
           for i in $(seq 1 30); do curl -sf http://localhost:5173 > /dev/null && break; sleep 2; done
 
+      - name: Seed danych demo
+        run: docker compose -f docker-compose.yml exec -T backend python -m scripts.seed
+
       - name: Uruchom test E2E
         working-directory: frontend
         run: npx playwright test

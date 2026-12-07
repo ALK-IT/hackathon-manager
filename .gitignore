@@ -31,3 +31,5 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/playwright/.cache/
 .cache/
+frontend/e2e/.results/
+frontend/e2e/screenshots/
