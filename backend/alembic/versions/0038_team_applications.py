@@ -27,13 +27,6 @@ def upgrade() -> None:
             nullable=False,
         ),
     )
-    status_enum = sa.Enum(
-        "pending",
-        "accepted",
-        "declined",
-        name="team_application_status",
-    )
-    status_enum.create(op.get_bind(), checkfirst=True)
     op.create_table(
         "team_applications",
         sa.Column("id", sa.Integer(), nullable=False),
