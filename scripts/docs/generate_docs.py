@@ -3,6 +3,8 @@ import sys
 from pathlib import Path
 
 from reportlab.lib import colors
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
@@ -17,60 +19,77 @@ from reportlab.platypus import (
 )
 
 sys.path.insert(0, str(Path(__file__).parent))
-from content import MANUAL_SUBTITLE, MANUAL_TITLE, SECTIONS
+from content import INTRO, MANUAL_SUBTITLE, MANUAL_TITLE, SECTIONS
 
 DOCS_DIR = Path(__file__).resolve().parents[2] / "docs"
 ASSETS = DOCS_DIR / "assets"
+FONTS = DOCS_DIR / "fonts"
+
+pdfmetrics.registerFont(TTFont("DejaVu", str(FONTS / "DejaVuSans.ttf")))
+pdfmetrics.registerFont(TTFont("DejaVu-Bold", str(FONTS / "DejaVuSans-Bold.ttf")))
 
 NAVY = colors.HexColor("#030928")
 PRIMARY = colors.HexColor("#B4865E")
 LIGHT = colors.HexColor("#F2F5FF")
 
 
+def _figure(src, caption):
+    caption = caption or ""
+    return (
+        "<figure>"
+        f"<img src=\"assets/{src}\" alt=\"{html.escape(caption)}\">"
+        f"<figcaption>{html.escape(caption)}</figcaption>"
+        "</figure>"
+    )
+
+
+def _html_blocks(blocks):
+    parts = []
+    index = 0
+    while index < len(blocks):
+        block = blocks[index]
+        kind = block[0]
+        caption = ""
+        if index + 1 < len(blocks) and blocks[index + 1][0] == "image_caption":
+            caption = blocks[index + 1][1]
+            index += 1
+        if kind == "p":
+            parts.append(f"<p>{html.escape(block[1])}</p>")
+        elif kind == "h3":
+            parts.append(f"<h3>{html.escape(block[1])}</h3>")
+        elif kind == "ul":
+            parts.append("<ul>")
+            for item in block[1]:
+                parts.append(f"<li>{html.escape(item)}</li>")
+            parts.append("</ul>")
+        elif kind == "ol":
+            parts.append("<ol>")
+            for item in block[1]:
+                parts.append(f"<li>{html.escape(item)}</li>")
+            parts.append("</ol>")
+        elif kind == "code":
+            escaped = html.escape(block[1])
+            parts.append(f"<pre>{escaped}</pre>")
+        elif kind == "image":
+            parts.append(_figure(block[1], caption))
+        elif kind == "img2":
+            _, paths = block
+            left, left_cap, right, right_cap = paths
+            parts.append(_figure(left, left_cap))
+            parts.append(_figure(right, right_cap))
+        index += 1
+    return parts
+
+
 def _html_sections():
     parts = []
-    for section in SECTIONS:
-        parts.append(f"<section>")
+    for section in _with_intro():
+        parts.append("<section>")
         parts.append(f"<h2>{html.escape(section['title'])}</h2>")
-        for block in section["blocks"]:
-            kind = block[0]
-            if kind == "p":
-                parts.append(f"<p>{html.escape(block[1])}</p>")
-            elif kind == "h3":
-                parts.append(f"<h3>{html.escape(block[1])}</h3>")
-            elif kind == "ul":
-                parts.append("<ul>")
-                for item in block[1]:
-                    parts.append(f"<li>{html.escape(item)}</li>")
-                parts.append("</ul>")
-            elif kind == "ol":
-                parts.append("<ol>")
-                for item in block[1]:
-                    parts.append(f"<li>{html.escape(item)}</li>")
-                parts.append("</ol>")
-            elif kind == "code":
-                escaped = html.escape(block[1])
-                parts.append(f"<pre>{escaped}</pre>")
-            elif kind == "img2":
-                _, paths = block
-                left, left_cap, right, right_cap = paths
-                parts.append(
-                    "<figure>"
-                    f"<img src=\"assets/{left}\" alt=\"{html.escape(left_cap)}\">"
-                    f"<figcaption>{html.escape(left_cap)}</figcaption>"
-                    "</figure>"
-                    "<figure>"
-                    f"<img src=\"assets/{right}\" alt=\"{html.escape(right_cap)}\">"
-                    f"<figcaption>{html.escape(right_cap)}</figcaption>"
-                    "</figure>"
-                )
+        parts.extend(_html_blocks(section["blocks"]))
         if "image" in section:
-            caption = html.escape(section.get("image_caption", ""))
             parts.append(
-                "<figure>"
-                f"<img src=\"assets/{section['image']}\" alt=\"{caption}\">"
-                f"<figcaption>{caption}</figcaption>"
-                "</figure>"
+                _figure(section["image"], section.get("image_caption", ""))
             )
         parts.append("</section>")
     return "\n".join(parts)
@@ -100,13 +119,18 @@ footer { text-align: center; color: #5a6488; padding: 2rem; font-size: .85rem; }
 """
 
 
+def _with_intro():
+    intro = {"title": "Wprowadzenie", "blocks": INTRO}
+    return [intro, *SECTIONS]
+
+
 def build_html():
     toc = "".join(
         f"<li><a href=\"#{i}\">{html.escape(s['title'])}</a></li>"
-        for i, s in enumerate(SECTIONS)
+        for i, s in enumerate(_with_intro())
     )
     sections = _html_sections()
-    for i, s in enumerate(SECTIONS):
+    for i, s in enumerate(_with_intro()):
         sections = sections.replace("<section>", f"<section id=\"{i}\">", 1)
     document = f"""<!DOCTYPE html>
 <html lang="pl">
@@ -151,11 +175,11 @@ def _footer(canvas, doc):
     canvas.setFillColor(PRIMARY)
     canvas.rect(0, A4[1] - 1.1 * cm, A4[0], 1.1 * cm, stroke=0, fill=1)
     canvas.setFillColor(colors.white)
-    canvas.setFont("Helvetica-Bold", 9)
+    canvas.setFont("DejaVu-Bold", 9)
     canvas.drawString(2 * cm, A4[1] - 0.75 * cm, MANUAL_TITLE)
     canvas.drawRightString(A4[0] - 2 * cm, A4[1] - 0.75 * cm, MANUAL_SUBTITLE)
     canvas.setFillColor(colors.HexColor("#5a6488"))
-    canvas.setFont("Helvetica", 8)
+    canvas.setFont("DejaVu", 8)
     canvas.drawCentredString(A4[0] / 2, 1 * cm, f"{doc.page}")
     canvas.restoreState()
 
@@ -165,6 +189,7 @@ def build_pdf():
     title_style = ParagraphStyle(
         "ManualTitle",
         parent=styles["Title"],
+        fontName="DejaVu-Bold",
         textColor=NAVY,
         fontSize=26,
         spaceAfter=10,
@@ -172,22 +197,33 @@ def build_pdf():
     subtitle_style = ParagraphStyle(
         "ManualSubtitle",
         parent=styles["Normal"],
+        fontName="DejaVu",
         textColor=PRIMARY,
         fontSize=11,
         spaceAfter=24,
     )
     h2_style = ParagraphStyle(
-        "ManualH2", parent=styles["Heading1"], textColor=PRIMARY, fontSize=15
+        "ManualH2", parent=styles["Heading1"],
+        fontName="DejaVu-Bold",
+        textColor=PRIMARY,
+        fontSize=15
     )
     h3_style = ParagraphStyle(
-        "ManualH3", parent=styles["Heading2"], textColor=NAVY, fontSize=12
+        "ManualH3", parent=styles["Heading2"],
+        fontName="DejaVu-Bold",
+        textColor=NAVY,
+        fontSize=12
     )
     body_style = ParagraphStyle(
-        "ManualBody", parent=styles["Normal"], fontSize=10, leading=14
+        "ManualBody", parent=styles["Normal"],
+        fontName="DejaVu",
+        fontSize=10,
+        leading=14
     )
     caption_style = ParagraphStyle(
         "ManualCaption",
         parent=styles["Normal"],
+        fontName="DejaVu",
         fontSize=8,
         textColor=colors.HexColor("#5a6488"),
         alignment=1,
@@ -196,7 +232,7 @@ def build_pdf():
     code_style = ParagraphStyle(
         "ManualCode",
         parent=styles["Code"],
-        fontName="Courier",
+        fontName="DejaVu",
         fontSize=8,
         leading=11,
         backColor=LIGHT,
@@ -207,18 +243,28 @@ def build_pdf():
         Paragraph(MANUAL_TITLE, title_style),
         Paragraph(MANUAL_SUBTITLE, subtitle_style),
     ]
-    for index, section in enumerate(SECTIONS):
+    for index, section in enumerate(_with_intro()):
         story.append(Paragraph(html.escape(section["title"]), h2_style))
-        for block in section["blocks"]:
+        blocks = section["blocks"]
+        position = 0
+        while position < len(blocks):
+            block = blocks[position]
             kind = block[0]
+            caption = ""
+            if (
+                position + 1 < len(blocks)
+                and blocks[position + 1][0] == "image_caption"
+            ):
+                caption = blocks[position + 1][1]
+                position += 1
             if kind == "p":
                 story.append(Paragraph(html.escape(block[1]), body_style))
                 story.append(Spacer(1, 6))
             elif kind == "h3":
                 story.append(Paragraph(html.escape(block[1]), h3_style))
             elif kind in ("ul", "ol"):
-                for item in block[1]:
-                    marker = "• " if kind == "ul" else f"{block[1].index(item) + 1}. "
+                for number, item in enumerate(block[1], start=1):
+                    marker = "• " if kind == "ul" else f"{number}. "
                     story.append(
                         Paragraph(f"{marker}{html.escape(item)}", body_style)
                     )
@@ -227,6 +273,10 @@ def build_pdf():
                 for line in block[1].splitlines():
                     story.append(Paragraph(html.escape(line), code_style))
                 story.append(Spacer(1, 8))
+            elif kind == "image":
+                story.append(_pdf_image(ASSETS / block[1]))
+                if caption:
+                    story.append(Paragraph(html.escape(caption), caption_style))
             elif kind == "img2":
                 _, paths = block
                 left, left_cap, right, right_cap = paths
@@ -252,6 +302,7 @@ def build_pdf():
                         caption_style,
                     )
                 )
+            position += 1
         if "image" in section:
             story.append(_pdf_image(ASSETS / section["image"]))
             caption = section.get("image_caption", "")
