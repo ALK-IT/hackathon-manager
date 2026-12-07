@@ -33,7 +33,12 @@ def upgrade() -> None:
         sa.Column("public_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("team_id", sa.Integer(), nullable=False),
         sa.Column("user_id", sa.Integer(), nullable=False),
-        sa.Column("status", status_enum, server_default="pending", nullable=False),
+        sa.Column(
+            "status",
+            sa.Enum("pending", "accepted", "declined", name="team_application_status"),
+            server_default="pending",
+            nullable=False,
+        ),
         sa.Column("message", sa.String(length=500), nullable=True),
         sa.Column(
             "created_at",
