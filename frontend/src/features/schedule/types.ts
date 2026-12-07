@@ -34,8 +34,17 @@ export interface ScheduleSignupUser {
   public_id: string
   name: string
   email: string
+  status: string
+  position: number | null
 }
 
 export interface ScheduleSignupList {
   items: ScheduleSignupUser[]
+}
+
+export type ScheduleSignupStatus = 'signed_up' | 'waitlisted'
+
+export interface ScheduleSignupResult {
+  status: ScheduleSignupStatus
+  position: number | null
 }

@@ -19,6 +19,9 @@ vi.mock('../api/hackathonsApi', () => ({
   getHackathonTasks: vi.fn(),
   searchCoOrganizerCandidates: vi.fn(),
 }))
+vi.mock('../../articles/api/articlesApi', () => ({
+  listArticles: vi.fn().mockResolvedValue([]),
+}))
 
 const ownerId = '1021c94e-1a20-4db0-a4a4-718202f41e1a'
 const coOrganizerId = 'c68d217a-0ee7-4bc3-b25f-cad078df0da7'

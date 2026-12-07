@@ -21,6 +21,7 @@ const publishedArticle: Article = {
   title: 'Pierwszy wpis',
   content: 'Treść pierwszego wpisu.',
   is_published: true,
+  is_announcement: false,
   published_at: '2020-01-01T10:00:00Z',
   created_at: '2020-01-01T09:00:00Z',
   updated_at: '2020-01-01T10:00:00Z',
@@ -32,6 +33,7 @@ const draftArticle: Article = {
   title: 'Drugi wpis',
   content: 'Treść drugiego wpisu.',
   is_published: false,
+  is_announcement: false,
   published_at: null,
   created_at: '2020-02-01T09:00:00Z',
   updated_at: '2020-02-01T09:00:00Z',
@@ -60,6 +62,7 @@ describe('ArticleManagerPanel', () => {
       title: 'Nowy wpis',
       content: 'Treść nowego wpisu.',
       is_published: true,
+      is_announcement: false,
       published_at: '2020-03-01T09:00:00Z',
       created_at: '2020-03-01T09:00:00Z',
       updated_at: '2020-03-01T09:00:00Z',
@@ -80,6 +83,7 @@ describe('ArticleManagerPanel', () => {
       title: 'Nowy wpis',
       content: 'Treść nowego wpisu.',
       is_published: true,
+      is_announcement: false,
     })
     expect(screen.getByText('Nowy wpis')).toBeInTheDocument()
     expect(screen.getByText('Opublikowany')).toBeInTheDocument()
@@ -121,6 +125,7 @@ describe('ArticleManagerPanel', () => {
       title: 'Zmieniony wpis',
       content: 'Treść pierwszego wpisu.',
       is_published: true,
+      is_announcement: false,
     })
     expect(screen.getByText('Zmieniony wpis')).toBeInTheDocument()
   })
@@ -130,6 +135,7 @@ describe('ArticleManagerPanel', () => {
     vi.mocked(updateArticle).mockResolvedValue({
       ...draftArticle,
       is_published: true,
+      is_announcement: false,
       published_at: '2020-02-02T09:00:00Z',
     })
     render(<ArticleManagerPanel hackathonPublicId="hackathon-id" />)
@@ -140,6 +146,7 @@ describe('ArticleManagerPanel', () => {
     expect(await screen.findByText('Wpis został opublikowany.')).toBeInTheDocument()
     expect(updateArticle).toHaveBeenCalledWith('hackathon-id', 'article-2', {
       is_published: true,
+      is_announcement: false,
     })
     expect(screen.getByText('Opublikowany')).toBeInTheDocument()
     expect(screen.queryByText('Szkic')).not.toBeInTheDocument()
@@ -150,6 +157,7 @@ describe('ArticleManagerPanel', () => {
     vi.mocked(updateArticle).mockResolvedValue({
       ...publishedArticle,
       is_published: false,
+      is_announcement: false,
       published_at: null,
     })
     render(<ArticleManagerPanel hackathonPublicId="hackathon-id" />)
@@ -160,6 +168,7 @@ describe('ArticleManagerPanel', () => {
     expect(await screen.findByText('Publikacja wpisu została cofnięta.')).toBeInTheDocument()
     expect(updateArticle).toHaveBeenCalledWith('hackathon-id', 'article-1', {
       is_published: false,
+      is_announcement: false,
     })
     expect(screen.getByText('Szkic')).toBeInTheDocument()
   })

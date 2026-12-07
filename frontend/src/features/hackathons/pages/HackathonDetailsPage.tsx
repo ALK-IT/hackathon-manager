@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Button, Card, Countdown, Spinner } from '../../../components/ui'
 import { AttendanceQrGenerator } from '../../attendance'
-import { ArticleManagerPanel } from '../../articles'
+import { AnnouncementBanner, ArticleManagerPanel } from '../../articles'
 import { CompetitionManagerPanel } from '../../competition'
 import { TeamManagerPanel } from '../../teams-manager'
 import { JuryManagerPanel, JurorMyCategoriesPanel } from '../../jury'
@@ -117,6 +117,7 @@ export function HackathonDetailsPage() {
               isHackathonInProgress(hackathon.start_date, hackathon.end_date)
 
             return <>
+          <AnnouncementBanner hackathonPublicId={hackathon.public_id} />
           <div className="flex flex-wrap gap-1 border-b border-border pb-2" role="tablist" aria-label={language === 'en' ? 'Hackathon sections' : 'Sekcje hackathonu'}>
             <Button type="button" role="tab" variant="ghost" aria-selected={activeTab === 'details'}
               className={activeTab === 'details' ? 'bg-primary/10 text-primary' : undefined}

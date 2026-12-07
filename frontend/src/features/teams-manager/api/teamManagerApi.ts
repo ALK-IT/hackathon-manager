@@ -1,6 +1,8 @@
 import type {
   AddTeamMemberPayload,
   CreateTeamPayload,
+  TeamApplication,
+  TeamApplicationList,
   TeamCreated,
   TeamDetail,
   TeamList,
@@ -80,5 +82,45 @@ export function removeTeamMember(
   return apiRequest<void>(
     `/api/hackathons/${encodeURIComponent(hackathonPublicId)}/teams/${encodeURIComponent(teamPublicId)}/members/${encodeURIComponent(registrationPublicId)}`,
     { method: 'DELETE' },
+  )
+}
+
+export function setTeamRecruiting(
+  hackathonPublicId: string,
+  teamPublicId: string,
+  recruiting: boolean,
+) {
+  return apiRequest<TeamCreated>(
+    `/api/hackathons/${encodeURIComponent(hackathonPublicId)}/teams/${encodeURIComponent(teamPublicId)}/recruiting`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ recruiting }),
+    },
+  )
+}
+
+export function listTeamApplications(
+  hackathonPublicId: string,
+  teamPublicId: string,
+) {
+  return apiRequest<TeamApplicationList>(
+    `/api/hackathons/${encodeURIComponent(hackathonPublicId)}/teams/${encodeURIComponent(teamPublicId)}/applications`,
+  )
+}
+
+export function decideTeamApplication(
+  hackathonPublicId: string,
+  teamPublicId: string,
+  applicationPublicId: string,
+  action: 'accept' | 'decline',
+) {
+  return apiRequest<TeamApplication>(
+    `/api/hackathons/${encodeURIComponent(hackathonPublicId)}/teams/${encodeURIComponent(teamPublicId)}/applications/${encodeURIComponent(applicationPublicId)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action }),
+    },
   )
 }

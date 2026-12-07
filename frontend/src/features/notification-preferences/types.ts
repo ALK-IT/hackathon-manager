@@ -4,6 +4,7 @@ export type NotificationKind =
   | 'competition_category_published'
   | 'team_changed'
   | 'schedule_item_added'
+  | 'signup_promoted'
 
 export interface NotificationPreference {
   kind: NotificationKind

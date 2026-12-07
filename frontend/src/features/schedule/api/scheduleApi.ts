@@ -2,6 +2,7 @@ import type {
   ScheduleItem,
   ScheduleItemPayload,
   ScheduleSignupList,
+  ScheduleSignupResult,
 } from '../types'
 import { apiRequest, downloadApiFile } from '../../../lib/api/client'
 
@@ -46,7 +47,7 @@ export function deleteScheduleItem(hackathonPublicId: string, itemPublicId: stri
 }
 
 export function signUpForScheduleItem(hackathonPublicId: string, itemPublicId: string) {
-  return apiRequest<void>(
+  return apiRequest<ScheduleSignupResult>(
     `/api/hackathons/${encodeURIComponent(hackathonPublicId)}/schedule/${encodeURIComponent(itemPublicId)}/signup`,
     { method: 'POST' },
   )

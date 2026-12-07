@@ -1,17 +1,26 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Alert, Badge, Button, Card, Label, Select, Spinner } from '../../../components/ui'
+import { Alert, Badge, Button, Card, Label, Select, Spinner, Switch } from '../../../components/ui'
 import { FormField } from '../../auth/components/FormField'
 import {
   addTeamMember,
   createTeam,
+  decideTeamApplication,
   deleteTeam,
+  listTeamApplications,
   listTeams,
   removeTeamMember,
   renameTeam,
+  setTeamRecruiting,
 } from '../api/teamManagerApi'
+import { getTeamBoard } from '../../teams-board/api/teamBoardApi'
 import { getManagedRegistrations, type ManagedRegistration } from '../../registration/managementApi'
-import type { TeamDetail } from '../types'
+import type { TeamApplication, TeamDetail } from '../types'
 import { useTranslation } from '../../../i18n/useTranslation'
+import {
+  getApplicationsErrorMessage,
+  getDecideErrorMessage,
+  getRecruitingErrorMessage,
+} from '../../teams-board/utils/teamBoardMessages'
 import {
   getDeleteTeamErrorMessage,
   getMoveMemberErrorMessage,
@@ -39,6 +48,13 @@ export function TeamManagerPanel({ hackathonPublicId }: TeamManagerPanelProps) {
   const [renameName, setRenameName] = useState('')
   const [selectedMembers, setSelectedMembers] = useState<Record<string, string>>({})
   const [busyTeamId, setBusyTeamId] = useState<string | null>(null)
+  const [recruitingTeamIds, setRecruitingTeamIds] = useState<Set<string>>(new Set())
+  const [applicationCounts, setApplicationCounts] = useState<Record<string, number>>({})
+  const [applicationsTeam, setApplicationsTeam] = useState<TeamDetail | null>(null)
+  const [applications, setApplications] = useState<TeamApplication[]>([])
+  const [isApplicationsLoading, setIsApplicationsLoading] = useState(false)
+  const [applicationsError, setApplicationsError] = useState<string | null>(null)
+  const [busyApplicationId, setBusyApplicationId] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -58,6 +74,26 @@ export function TeamManagerPanel({ hackathonPublicId }: TeamManagerPanelProps) {
         if (controller.signal.aborted) return
         setTeams(teamList.items)
         setRegistrations(registrationList.filter((item) => item.status === 'accepted'))
+        try {
+          const board = await getTeamBoard(hackathonPublicId, controller.signal)
+          if (!controller.signal.aborted) {
+            setRecruitingTeamIds(new Set(board.items.map((entry) => entry.public_id)))
+          }
+        } catch {
+          if (!controller.signal.aborted) setRecruitingTeamIds(new Set())
+        }
+
+        const counts: Record<string, number> = {}
+        const countResults = await Promise.allSettled(
+          teamList.items.map((team) => listTeamApplications(hackathonPublicId, team.public_id)),
+        )
+        if (controller.signal.aborted) return
+        countResults.forEach((result, index) => {
+          if (result.status === 'fulfilled' && result.value) {
+            counts[teamList.items[index].public_id] = result.value.items.length
+          }
+        })
+        setApplicationCounts(counts)
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return
         if (!controller.signal.aborted) setLoadError(getTeamsErrorMessage(error, language))
@@ -89,8 +125,15 @@ export function TeamManagerPanel({ hackathonPublicId }: TeamManagerPanelProps) {
       const created = await createTeam(hackathonPublicId, { name: normalizedName })
       setTeams((current) => [
         ...current,
-        { public_id: created.public_id, name: created.name, join_code: created.join_code, participants: [] },
+        {
+          public_id: created.public_id,
+          name: created.name,
+          join_code: created.join_code,
+          recruiting: created.recruiting ?? false,
+          participants: [],
+        },
       ])
+      setApplicationCounts((current) => ({ ...current, [created.public_id]: 0 }))
       setNewTeamName('')
       setSuccessMessage(
         language === 'en'
@@ -225,6 +268,80 @@ export function TeamManagerPanel({ hackathonPublicId }: TeamManagerPanelProps) {
     }
   }
 
+  async function handleToggleRecruiting(team: TeamDetail, recruiting: boolean) {
+    setBusyTeamId(team.public_id)
+    setActionError(null)
+    setSuccessMessage(null)
+
+    try {
+      await setTeamRecruiting(hackathonPublicId, team.public_id, recruiting)
+      setRecruitingTeamIds((current) => {
+        const next = new Set(current)
+        if (recruiting) next.add(team.public_id)
+        else next.delete(team.public_id)
+        return next
+      })
+      setTeams((current) =>
+        current.map((item) =>
+          item.public_id === team.public_id ? { ...item, recruiting } : item,
+        ),
+      )
+    } catch (error) {
+      setActionError(getRecruitingErrorMessage(error, language))
+    } finally {
+      setBusyTeamId(null)
+    }
+  }
+
+  async function handleShowApplications(team: TeamDetail) {
+    setApplicationsTeam(team)
+    setApplications([])
+    setApplicationsError(null)
+    setIsApplicationsLoading(true)
+
+    try {
+      const data = await listTeamApplications(hackathonPublicId, team.public_id)
+      setApplications(data.items)
+      setApplicationCounts((current) => ({
+        ...current,
+        [team.public_id]: data.items.length,
+      }))
+    } catch (error) {
+      setApplicationsError(getApplicationsErrorMessage(error, language))
+    } finally {
+      setIsApplicationsLoading(false)
+    }
+  }
+
+  async function handleDecideApplication(team: TeamDetail, application: TeamApplication, action: 'accept' | 'decline') {
+    setBusyApplicationId(application.public_id)
+    setApplicationsError(null)
+
+    try {
+      const updated = await decideTeamApplication(
+        hackathonPublicId,
+        team.public_id,
+        application.public_id,
+        action,
+      )
+      setApplications((current) =>
+        current.map((item) => (item.public_id === application.public_id ? updated : item)),
+      )
+      setApplicationCounts((current) => ({
+        ...current,
+        [team.public_id]: Math.max(0, (current[team.public_id] ?? 1) - 1),
+      }))
+      setSuccessMessage(
+        action === 'accept' ? t.teamApplicationAccepted : t.teamApplicationDeclined,
+      )
+      setRequestVersion((value) => value + 1)
+    } catch (error) {
+      setApplicationsError(getDecideErrorMessage(error, language))
+    } finally {
+      setBusyApplicationId(null)
+    }
+  }
+
   return (
     <section aria-labelledby="team-manager-heading">
       <h2 id="team-manager-heading" className="text-xl font-semibold tracking-tight">
@@ -267,6 +384,15 @@ export function TeamManagerPanel({ hackathonPublicId }: TeamManagerPanelProps) {
                       {t.joinCode}: {team.join_code}
                     </small>
                   )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Label htmlFor={`team-recruiting-${team.public_id}`}>{t.recruitingLabel}</Label>
+                  <Switch
+                    id={`team-recruiting-${team.public_id}`}
+                    checked={recruitingTeamIds.has(team.public_id)}
+                    disabled={busyTeamId === team.public_id}
+                    onCheckedChange={(checked) => void handleToggleRecruiting(team, checked)}
+                  />
                 </div>
                 {team.participants.length > 0 && (
                   <ul className="grid gap-1 text-sm">
@@ -353,6 +479,13 @@ export function TeamManagerPanel({ hackathonPublicId }: TeamManagerPanelProps) {
                     <Button
                       type="button"
                       variant="ghost"
+                      onClick={() => void handleShowApplications(team)}
+                    >
+                      {`${t.teamApplications} (${applicationCounts[team.public_id] ?? 0})`}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
                       onClick={() => {
                         setRenamingTeamId(team.public_id)
                         setRenameName(team.name)
@@ -396,6 +529,82 @@ export function TeamManagerPanel({ hackathonPublicId }: TeamManagerPanelProps) {
           </Button>
         </div>
       </form>
+      {applicationsTeam && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.teamApplications}
+            className="grid w-full max-w-md gap-4 rounded-lg border border-border bg-card p-6 shadow-lg"
+          >
+            <h3 className="text-lg font-semibold">
+              {t.teamApplications}: {applicationsTeam.name}
+            </h3>
+            {isApplicationsLoading && <Spinner label={t.preferencesLoading} />}
+            {applicationsError && <Alert variant="error">{applicationsError}</Alert>}
+            {!isApplicationsLoading && !applicationsError && applications.length === 0 && (
+              <p className="text-sm text-muted-foreground">{t.teamApplicationsEmpty}</p>
+            )}
+            {!isApplicationsLoading && applications.length > 0 && (
+              <ul className="grid max-h-72 gap-3 overflow-y-auto">
+                {applications.map((application) => (
+                  <li key={application.public_id} className="grid gap-1 border-b border-border pb-3 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{application.name}</span>
+                      <Badge variant={application.status === 'pending' ? 'warning' : 'default'}>
+                        {application.status === 'pending' ? t.pending : application.status}
+                      </Badge>
+                    </div>
+                    <span className="text-muted-foreground">{application.email}</span>
+                    {application.message && (
+                      <p className="whitespace-pre-wrap text-muted-foreground">
+                        {application.message}
+                      </p>
+                    )}
+                    {application.status === 'pending' && (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          disabled={busyApplicationId === application.public_id}
+                          onClick={() =>
+                            void handleDecideApplication(applicationsTeam, application, 'accept')
+                          }
+                        >
+                          {t.accept}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          disabled={busyApplicationId === application.public_id}
+                          onClick={() =>
+                            void handleDecideApplication(applicationsTeam, application, 'decline')
+                          }
+                        >
+                          {t.reject}
+                        </Button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setApplicationsTeam(null)
+                  setApplications([])
+                  setApplicationsError(null)
+                }}
+              >
+                {t.cancel}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

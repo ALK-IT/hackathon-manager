@@ -4,10 +4,12 @@ import {
   addTeamMember,
   createTeam,
   deleteTeam,
+  listTeamApplications,
   listTeams,
   removeTeamMember,
   renameTeam,
 } from '../api/teamManagerApi'
+import { getTeamBoard } from '../../teams-board/api/teamBoardApi'
 import { getManagedRegistrations } from '../../registration/managementApi'
 import { ApiError } from '../../../lib/api/client'
 import type { TeamDetail, TeamList } from '../types'
@@ -16,10 +18,19 @@ import { TeamManagerPanel } from './TeamManagerPanel'
 vi.mock('../api/teamManagerApi', () => ({
   addTeamMember: vi.fn(),
   createTeam: vi.fn(),
+  decideTeamApplication: vi.fn(),
   deleteTeam: vi.fn(),
+  listTeamApplications: vi.fn().mockResolvedValue({ items: [] }),
   listTeams: vi.fn(),
   removeTeamMember: vi.fn(),
   renameTeam: vi.fn(),
+  setTeamRecruiting: vi.fn(),
+}))
+
+vi.mock('../../teams-board/api/teamBoardApi', () => ({
+  getTeamBoard: vi.fn().mockResolvedValue({ items: [] }),
+  applyToTeam: vi.fn(),
+  withdrawTeamApplication: vi.fn(),
 }))
 
 vi.mock('../../registration/managementApi', () => ({
@@ -58,7 +69,11 @@ const registrations = [
 ]
 
 describe('TeamManagerPanel', () => {
-  beforeEach(() => vi.resetAllMocks())
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(getTeamBoard).mockResolvedValue({ items: [] })
+    vi.mocked(listTeamApplications).mockResolvedValue({ items: [] })
+  })
 
   it('lists teams with members and join code', async () => {
     vi.mocked(listTeams).mockResolvedValue(teamList)
