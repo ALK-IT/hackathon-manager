@@ -33,6 +33,25 @@ interface TeamManagerPanelProps {
   hackathonPublicId: string
 }
 
+const REGISTRATIONS_PAGE_SIZE = 100
+
+async function loadAllRegistrations(
+  hackathonPublicId: string,
+  signal: AbortSignal,
+): Promise<ManagedRegistration[]> {
+  const all: ManagedRegistration[] = []
+  for (let page = 0; page < 20; page += 1) {
+    const batch = await getManagedRegistrations(hackathonPublicId, {
+      limit: REGISTRATIONS_PAGE_SIZE,
+      offset: page * REGISTRATIONS_PAGE_SIZE,
+      signal,
+    })
+    all.push(...batch)
+    if (batch.length < REGISTRATIONS_PAGE_SIZE) break
+  }
+  return all
+}
+
 export function TeamManagerPanel({ hackathonPublicId }: TeamManagerPanelProps) {
   const { language, t } = useTranslation()
   const [teams, setTeams] = useState<TeamDetail[]>([])
@@ -65,11 +84,7 @@ export function TeamManagerPanel({ hackathonPublicId }: TeamManagerPanelProps) {
       try {
         const [teamList, registrationList] = await Promise.all([
           listTeams(hackathonPublicId, { limit: 100, offset: 0, signal: controller.signal }),
-          getManagedRegistrations(hackathonPublicId, {
-            limit: 500,
-            offset: 0,
-            signal: controller.signal,
-          }),
+          loadAllRegistrations(hackathonPublicId, controller.signal),
         ])
         if (controller.signal.aborted) return
         setTeams(teamList.items)

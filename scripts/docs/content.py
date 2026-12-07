@@ -29,9 +29,9 @@ SECTIONS = [
             ("image", "d02-login.png"),
             ("image_caption", "Ekran logowania"),
             ("h3", "1.4. Regulamin"),
-            ("p", "Regulamin dostępny jest pod linkiem na stronie logowania i w stopce; jego akceptacja jest wymagana przy rejestracji konta."),
+            ("p", "Regulamin dostępny jest pod linkiem na stronie logowania i w stopce; jego akceptacja jest wymagana przy rejestracji konta. Treść regulaminu jest przykładowa — przed wdrożeniu produkcyjnym zastąp ją finalną wersją dokumentu."),
             ("image", "d04-terms.png"),
-            ("image_caption", "Regulamin serwisu"),
+            ("image_caption", "Regulamin serwisu (treść przykładowa)"),
         ],
     },
     {
