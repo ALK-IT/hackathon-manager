@@ -1,6 +1,6 @@
 # SPEC-049: Publiczna strona wydarzenia (rozbudowa widoku szczegółów)
 
-**Status:** Zaakceptowany
+**Status:** Zaimplementowany
 **Data:** 2026-12-06
 **Autor:** opencode (na zlecenie zespołu)
 

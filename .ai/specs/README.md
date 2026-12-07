@@ -62,11 +62,11 @@ Wzorowane na podejściu z [open-mercato](https://github.com/open-mercato/open-me
 | SPEC-042 | Panel statystyk organizatora | Zaimplementowany | [SPEC-042-2026-12-06-panel-statystyk.md](implemented/SPEC-042-2026-12-06-panel-statystyk.md) |
 | SPEC-043 | Wielojęzyczna treść dynamiczna (artykuły, kategorie, harmonogram) | Zaimplementowany | [SPEC-043-2026-12-06-wielojezyczna-tresc.md](implemented/SPEC-043-2026-12-06-wielojezyczna-tresc.md) |
 
-| SPEC-044 | Ogłoszenia na żywo (announcements) | Zaakceptowany | [SPEC-044-2026-12-06-ogloszenia-na-zywo.md](SPEC-044-2026-12-06-ogloszenia-na-zywo.md) |
-| SPEC-045 | Tablica rekrutacyjna drużyn | Zaakceptowany | [SPEC-045-2026-12-06-tablica-rekrutacyjna-druzyn.md](SPEC-045-2026-12-06-tablica-rekrutacyjna-druzyn.md) |
-| SPEC-046 | Certyfikaty udziału (PDF) | Zaakceptowany | [SPEC-046-2026-12-06-certyfikaty-udzialu.md](SPEC-046-2026-12-06-certyfikaty-udzialu.md) |
-| SPEC-047 | Kolejka rezerwowa na warsztaty (waitlist) | Zaakceptowany | [SPEC-047-2026-12-06-kolejka-rezerwowa-warsztaty.md](SPEC-047-2026-12-06-kolejka-rezerwowa-warsztaty.md) |
-| SPEC-048 | Ankiety po wydarzeniu (feedback) | Zaakceptowany | [SPEC-048-2026-12-06-ankietowania-po-wydarzeniu.md](SPEC-048-2026-12-06-ankietowania-po-wydarzeniu.md) |
-| SPEC-049 | Publiczna strona wydarzenia (rozbudowa widoku szczegółów) | Zaakceptowany | [SPEC-049-2026-12-06-publiczna-strona-wydarzenia.md](SPEC-049-2026-12-06-publiczna-strona-wydarzenia.md) |
+| SPEC-044 | Ogłoszenia na żywo (announcements) | Zaimplementowany | [SPEC-044-2026-12-06-ogloszenia-na-zywo.md](implemented/SPEC-044-2026-12-06-ogloszenia-na-zywo.md) |
+| SPEC-045 | Tablica rekrutacyjna drużyn | Zaimplementowany | [SPEC-045-2026-12-06-tablica-rekrutacyjna-druzyn.md](implemented/SPEC-045-2026-12-06-tablica-rekrutacyjna-druzyn.md) |
+| SPEC-046 | Certyfikaty udziału (PDF) | Zaimplementowany | [SPEC-046-2026-12-06-certyfikaty-udzialu.md](implemented/SPEC-046-2026-12-06-certyfikaty-udzialu.md) |
+| SPEC-047 | Kolejka rezerwowa na warsztaty (waitlist) | Zaimplementowany | [SPEC-047-2026-12-06-kolejka-rezerwowa-warsztaty.md](implemented/SPEC-047-2026-12-06-kolejka-rezerwowa-warsztaty.md) |
+| SPEC-048 | Ankiety po wydarzeniu (feedback) | Zaimplementowany | [SPEC-048-2026-12-06-ankietowania-po-wydarzeniu.md](implemented/SPEC-048-2026-12-06-ankietowania-po-wydarzeniu.md) |
+| SPEC-049 | Publiczna strona wydarzenia (rozbudowa widoku szczegółów) | Zaimplementowany | [SPEC-049-2026-12-06-publiczna-strona-wydarzenia.md](implemented/SPEC-049-2026-12-06-publiczna-strona-wydarzenia.md) |
 
 Zasady utrzymania tego indeksu i współpracy z agentami AI: [AGENTS.md](AGENTS.md).

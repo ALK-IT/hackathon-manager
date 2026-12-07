@@ -1,6 +1,6 @@
 # SPEC-045: Tablica rekrutacyjna drużyn
 
-**Status:** Zaakceptowany
+**Status:** Zaimplementowany
 **Data:** 2026-12-06
 **Autor:** opencode (na zlecenie zespołu)
 

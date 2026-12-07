@@ -1,6 +1,6 @@
 # SPEC-044: Ogłoszenia na żywo (announcements)
 
-**Status:** Zaakceptowany
+**Status:** Zaimplementowany
 **Data:** 2026-12-06
 **Autor:** opencode (na zlecenie zespołu)
 

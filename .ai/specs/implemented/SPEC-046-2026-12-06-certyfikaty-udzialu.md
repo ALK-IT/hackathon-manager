@@ -1,6 +1,6 @@
 # SPEC-046: Certyfikaty udziału (PDF)
 
-**Status:** Zaakceptowany
+**Status:** Zaimplementowany
 **Data:** 2026-12-06
 **Autor:** opencode (na zlecenie zespołu)
 
