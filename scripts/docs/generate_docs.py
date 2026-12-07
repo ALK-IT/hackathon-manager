@@ -172,12 +172,6 @@ def _pdf_image(path: Path, width=16 * cm, max_height=18 * cm):
 
 def _footer(canvas, doc):
     canvas.saveState()
-    canvas.setFillColor(PRIMARY)
-    canvas.rect(0, A4[1] - 1.1 * cm, A4[0], 1.1 * cm, stroke=0, fill=1)
-    canvas.setFillColor(colors.white)
-    canvas.setFont("DejaVu-Bold", 9)
-    canvas.drawString(2 * cm, A4[1] - 0.75 * cm, MANUAL_TITLE)
-    canvas.drawRightString(A4[0] - 2 * cm, A4[1] - 0.75 * cm, MANUAL_SUBTITLE)
     canvas.setFillColor(colors.HexColor("#5a6488"))
     canvas.setFont("DejaVu", 8)
     canvas.drawCentredString(A4[0] / 2, 1 * cm, f"{doc.page}")
@@ -315,7 +309,7 @@ def build_pdf():
     doc = SimpleDocTemplate(
         str(target),
         pagesize=A4,
-        topMargin=1.8 * cm,
+        topMargin=1.6 * cm,
         bottomMargin=1.6 * cm,
         title=MANUAL_TITLE,
     )
