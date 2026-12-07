@@ -8,9 +8,10 @@ import { ScheduleTimeline } from './ScheduleTimeline'
 
 interface ScheduleViewProps {
   hackathonPublicId: string
+  readOnly?: boolean
 }
 
-export function ScheduleView({ hackathonPublicId }: ScheduleViewProps) {
+export function ScheduleView({ hackathonPublicId, readOnly = false }: ScheduleViewProps) {
   const { language, t } = useTranslation()
   const [items, setItems] = useState<ScheduleItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -95,7 +96,7 @@ export function ScheduleView({ hackathonPublicId }: ScheduleViewProps) {
         <div className="mt-4">
           <ScheduleTimeline
             items={items}
-            hackathonPublicId={hackathonPublicId}
+            hackathonPublicId={readOnly ? undefined : hackathonPublicId}
             onItemChange={(changed) =>
               setItems((current) =>
                 current.map((item) =>

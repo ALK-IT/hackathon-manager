@@ -48,23 +48,24 @@ class ArticleService:
     async def list_articles(
         self,
         hackathon_public_id: uuid.UUID,
-        current_user: User,
+        current_user: User | None,
     ) -> list[Article]:
         hackathon = await self._get_hackathon(hackathon_public_id)
-        if can_manage_hackathon(hackathon, current_user):
+        if current_user is not None and can_manage_hackathon(hackathon, current_user):
             return await self.repository.list_by_hackathon_id(hackathon.id)
-        await self._require_accepted_registration(hackathon_public_id, current_user)
+        if current_user is not None:
+            await self._require_accepted_registration(hackathon_public_id, current_user)
         return await self.repository.list_by_hackathon_id(hackathon.id, published_only=True)
 
     async def get_article(
         self,
         hackathon_public_id: uuid.UUID,
         article_public_id: uuid.UUID,
-        current_user: User,
+        current_user: User | None,
     ) -> Article:
         hackathon = await self._get_hackathon(hackathon_public_id)
-        published_only = not can_manage_hackathon(hackathon, current_user)
-        if published_only:
+        published_only = current_user is None or not can_manage_hackathon(hackathon, current_user)
+        if published_only and current_user is not None:
             await self._require_accepted_registration(hackathon_public_id, current_user)
         article = await self.repository.get_by_public_id_and_hackathon(
             article_public_id,
@@ -82,7 +83,8 @@ class ArticleService:
         current_user: User,
     ) -> Article:
         hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
-        published_at = datetime.now(UTC) if data.is_published else None
+        is_published = data.is_published or data.is_announcement
+        published_at = datetime.now(UTC) if is_published else None
         article = Article(
             hackathon_id=hackathon.id,
             author=current_user,
@@ -90,7 +92,8 @@ class ArticleService:
             content=data.content,
             title_i18n={"pl": data.title, "en": data.title_en or data.title},
             content_i18n={"pl": data.content, "en": data.content_en or data.content},
-            is_published=data.is_published,
+            is_published=is_published,
+            is_announcement=data.is_announcement,
             published_at=published_at,
         )
         try:
@@ -120,8 +123,10 @@ class ArticleService:
         if article is None:
             raise ArticleNotFoundError()
 
-        newly_published = data.is_published is True and not article.is_published
         updates = data.model_dump(exclude_unset=True)
+        newly_published = (
+            data.is_published is True or data.is_announcement is True
+        ) and not article.is_published
         updates.pop("title_en", None)
         updates.pop("content_en", None)
         for field, value in updates.items():

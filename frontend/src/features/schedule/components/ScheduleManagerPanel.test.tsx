@@ -142,7 +142,10 @@ describe('ScheduleManagerPanel', () => {
   it('shows signups in a dialog for a selected agenda item', async () => {
     vi.mocked(getSchedule).mockResolvedValue([{ ...scheduleItem, capacity: 10, signups_count: 2 }])
     vi.mocked(listScheduleSignups).mockResolvedValue({
-      items: [{ public_id: 'user-1', name: 'Anna Kowalska', email: 'anna@example.com' }],
+      items: [
+        { public_id: 'user-1', name: 'Anna Kowalska', email: 'anna@example.com', status: 'signed_up', position: null },
+        { public_id: 'user-2', name: 'Piotr Nowak', email: 'piotr@example.com', status: 'waitlisted', position: 1 },
+      ],
     })
     render(<ScheduleManagerPanel hackathonPublicId="hackathon-id" />)
 
@@ -151,6 +154,8 @@ describe('ScheduleManagerPanel', () => {
 
     expect(await screen.findByText('anna@example.com')).toBeInTheDocument()
     expect(screen.getByText('Anna Kowalska')).toBeInTheDocument()
+    expect(screen.getByText('piotr@example.com')).toBeInTheDocument()
+    expect(screen.getByText('pozycja 1')).toBeInTheDocument()
     expect(listScheduleSignups).toHaveBeenCalledWith('hackathon-id', 'item-1')
   })
 

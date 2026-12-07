@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Alert, Badge, Button, Label, Spinner, Textarea } from '../../../components/ui'
+import { Alert, Badge, Button, Label, Spinner, Switch, Textarea } from '../../../components/ui'
 import { FormField } from '../../auth/components/FormField'
 import { LocalizedFieldTabs } from '../../../common/LocalizedFieldTabs'
 import { hasEnTranslation } from '../../../common/localization'
@@ -38,6 +38,7 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
   const [content, setContent] = useState('')
   const [contentEn, setContentEn] = useState('')
   const [isPublished, setIsPublished] = useState(false)
+  const [isAnnouncement, setIsAnnouncement] = useState(false)
   const [editingArticleId, setEditingArticleId] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -89,6 +90,7 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
         title_en: titleEn.trim() || undefined,
         content_en: contentEn.trim() || undefined,
         is_published: isPublished,
+        is_announcement: isAnnouncement,
       }
       const article = editingArticleId
         ? await updateArticle(hackathonPublicId, editingArticleId, payload)
@@ -122,6 +124,7 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
     setContent('')
     setContentEn('')
     setIsPublished(false)
+    setIsAnnouncement(false)
     setEditingArticleId(null)
   }
 
@@ -132,6 +135,7 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
     setContent(article.content)
     setContentEn(article.content_en ?? '')
     setIsPublished(article.is_published)
+    setIsAnnouncement(Boolean(article.is_announcement))
     setSubmitError(null)
     setSuccessMessage(null)
   }
@@ -148,6 +152,7 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
     try {
       const updated = await updateArticle(hackathonPublicId, article.public_id, {
         is_published: !article.is_published,
+        is_announcement: Boolean(article.is_announcement),
       })
       setArticles((current) =>
         current.map((item) => (item.public_id === article.public_id ? updated : item)),
@@ -219,6 +224,7 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
                 {!hasEnTranslation(article.title, article.title_en) && (
                   <Badge variant="warning">{t.missingEnTranslation}</Badge>
                 )}
+                {article.is_announcement && <Badge variant="success">{t.announcement}</Badge>}
                 {article.is_published ? (
                   <Badge variant="success">{t.published}</Badge>
                 ) : (
@@ -232,13 +238,15 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
                 <Button type="button" variant="ghost" onClick={() => startEditing(article)}>
                   {t.editArticle}
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => void handleTogglePublished(article)}
-                >
-                  {article.is_published ? t.unpublish : t.publish}
-                </Button>
+                {!article.is_announcement && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => void handleTogglePublished(article)}
+                  >
+                    {article.is_published ? t.unpublish : t.publish}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="danger"
@@ -309,10 +317,22 @@ export function ArticleManagerPanel({ hackathonPublicId }: ArticleManagerPanelPr
             id="article-published"
             type="checkbox"
             checked={isPublished}
+            disabled={isAnnouncement}
             onChange={(event) => setIsPublished(event.target.checked)}
             className="size-4"
           />
           <Label htmlFor="article-published">{t.publish}</Label>
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="article-announcement">{t.announcementLabel}</Label>
+          <Switch
+            id="article-announcement"
+            checked={isAnnouncement}
+            onCheckedChange={(checked) => {
+              setIsAnnouncement(checked)
+              if (checked) setIsPublished(true)
+            }}
+          />
         </div>
         {submitError && <Alert variant="error">{submitError}</Alert>}
         {successMessage && <Alert>{successMessage}</Alert>}

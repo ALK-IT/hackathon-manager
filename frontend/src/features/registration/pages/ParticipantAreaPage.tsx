@@ -4,9 +4,11 @@ import { ParticipantResults } from '../../evaluations/components/ParticipantResu
 import { Leaderboard } from '../../evaluations/components/Leaderboard'
 import { useHasEnded } from '../../evaluations/utils'
 import { AttendanceQrScanner } from '../../attendance'
-import { ArticleList } from '../../articles'
+import { AnnouncementBanner, ArticleList } from '../../articles'
 import { CompetitionParticipantPanel } from '../../competition'
 import { ScheduleView } from '../../schedule'
+import { SurveysParticipantPanel } from '../../surveys'
+import { TeamBoardPanel } from '../../teams-board'
 import { isHackathonInProgress } from '../../hackathons/utils/hackathonTime'
 import { Alert, Button, Card, Spinner } from '../../../components/ui'
 import { HackathonResourcesPanel } from '../../resources/components/HackathonResourcesPanel'
@@ -27,7 +29,7 @@ export function ParticipantAreaPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loadedAt] = useState(() => Date.now())
-  const [activeTab, setActiveTab] = useState<'hackathon' | 'resources' | 'articles' | 'competitions' | 'schedule'>('hackathon')
+  const [activeTab, setActiveTab] = useState<'hackathon' | 'resources' | 'articles' | 'competitions' | 'schedule' | 'surveys' | 'teams-board'>('hackathon')
   const hasEnded = useHasEnded(participantArea?.end_date ?? '')
 
   useEffect(() => {
@@ -72,6 +74,7 @@ export function ParticipantAreaPage() {
 
       {participantArea && (
         <div className="grid gap-6">
+          <AnnouncementBanner hackathonPublicId={participantArea.public_id} />
           <div className="flex flex-wrap gap-1 border-b border-border pb-2" role="tablist" aria-label={language === 'en' ? 'Hackathon view' : 'Widok hackathonu'}>
             <button
               type="button"
@@ -122,6 +125,26 @@ export function ParticipantAreaPage() {
               className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground${activeTab === 'schedule' ? ' bg-primary/10 text-primary' : ''}`}
             >
               {t.scheduleTab}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'surveys'}
+              aria-controls="participant-surveys-panel"
+              onClick={() => setActiveTab('surveys')}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground${activeTab === 'surveys' ? ' bg-primary/10 text-primary' : ''}`}
+            >
+              {t.surveysTab}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'teams-board'}
+              aria-controls="participant-teams-board-panel"
+              onClick={() => setActiveTab('teams-board')}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground${activeTab === 'teams-board' ? ' bg-primary/10 text-primary' : ''}`}
+            >
+              {t.teamsBoardTab}
             </button>
           </div>
 
@@ -230,6 +253,20 @@ export function ParticipantAreaPage() {
           {activeTab === 'schedule' && (
             <div id="participant-schedule-panel" role="tabpanel">
               <ScheduleView
+                hackathonPublicId={participantArea.public_id}
+              />
+            </div>
+          )}
+
+          {activeTab === 'surveys' && (
+            <div id="participant-surveys-panel" role="tabpanel">
+              <SurveysParticipantPanel />
+            </div>
+          )}
+
+          {activeTab === 'teams-board' && (
+            <div id="participant-teams-board-panel" role="tabpanel">
+              <TeamBoardPanel
                 hackathonPublicId={participantArea.public_id}
               />
             </div>

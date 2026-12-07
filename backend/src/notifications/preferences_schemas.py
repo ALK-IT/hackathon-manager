@@ -8,6 +8,7 @@ NOTIFICATION_KINDS = (
     "competition_category_published",
     "team_changed",
     "schedule_item_added",
+    "signup_promoted",
 )
 
 DEFAULT_PREFERENCES: dict[str, tuple[bool, bool]] = {
@@ -16,6 +17,7 @@ DEFAULT_PREFERENCES: dict[str, tuple[bool, bool]] = {
     "competition_category_published": (True, False),
     "team_changed": (True, False),
     "schedule_item_added": (True, False),
+    "signup_promoted": (True, False),
 }
 
 

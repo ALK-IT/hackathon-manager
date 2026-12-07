@@ -281,3 +281,41 @@ async def test_manager_updates_and_deletes_article(
 
     list_response = await api_client.get(f"/api/hackathons/{hackathon.public_id}/articles")
     assert list_response.json() == []
+
+
+async def test_announcement_is_published_immediately(
+    api_client: AsyncClient,
+    session: AsyncSession,
+    force_authenticate: ForceAuthenticate,
+):
+    organizer = await create_user(session, "organizer@example.com")
+    hackathon = await create_hackathon(session, organizer)
+    await session.commit()
+    force_authenticate(organizer)
+
+    created = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/articles",
+        json={
+            "title": "Start prezentacji",
+            "content": "Aula główna, 5 minut.",
+            "is_announcement": True,
+        },
+    )
+    assert created.status_code == 201
+    body = created.json()
+    assert body["is_announcement"] is True
+    assert body["is_published"] is True
+    assert body["published_at"] is not None
+
+    participant = await create_user(session, "participant@example.com")
+    session.add(
+        Registration(
+            user=participant,
+            hackathon=hackathon,
+            status=RegistrationStatus.ACCEPTED,
+        )
+    )
+    await session.commit()
+    force_authenticate(participant)
+    listed = await api_client.get(f"/api/hackathons/{hackathon.public_id}/articles")
+    assert [a["public_id"] for a in listed.json()] == [body["public_id"]]

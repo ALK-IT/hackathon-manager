@@ -153,3 +153,79 @@ async def test_category_and_schedule_fallback_to_base(
     )
     assert listed_en.json()[0]["title"] == "Opening"
     assert listed_en.json()[0]["description"] == "Start wydarzenia"
+
+
+async def test_public_read_access_without_auth(
+    api_client: AsyncClient,
+    session: AsyncSession,
+    force_authenticate: ForceAuthenticate,
+):
+    organizer = await create_user(session, "organizer@example.com")
+    hackathon = await create_hackathon(session, organizer)
+    await session.commit()
+    force_authenticate(organizer)
+
+    await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/articles",
+        json={
+            "title": "Public article",
+            "content": "Visible to everyone.",
+            "is_published": True,
+        },
+    )
+    await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/articles",
+        json={"title": "Draft", "content": "Hidden."},
+    )
+    starts_at = hackathon.start_date + timedelta(minutes=30)
+    item = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/schedule",
+        json={
+            "title": "Otwarcie",
+            "description": "Start",
+            "starts_at": starts_at.isoformat(),
+            "ends_at": (starts_at + timedelta(hours=1)).isoformat(),
+            "kind": "talk",
+        },
+    )
+    assert item.status_code == 201
+    category = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories",
+        json={
+            "name": "Kategoria",
+            "submission_deadline": (datetime.now(UTC) + timedelta(hours=12)).isoformat(),
+        },
+    )
+    assert category.status_code == 201
+
+    force_authenticate(None)
+    listed_articles = await api_client.get(f"/api/hackathons/{hackathon.public_id}/articles")
+    assert listed_articles.status_code == 200
+    assert [a["title"] for a in listed_articles.json()] == ["Public article"]
+
+    schedule = await api_client.get(f"/api/hackathons/{hackathon.public_id}/schedule")
+    assert schedule.status_code == 200
+    assert schedule.json()[0]["title"] == "Otwarcie"
+
+    categories = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories"
+    )
+    assert categories.status_code == 200
+    assert [c["name"] for c in categories.json()] == ["Kategoria"]
+
+    ics = await api_client.get(f"/api/hackathons/{hackathon.public_id}/schedule/schedule.ics")
+    assert ics.status_code == 200
+    assert "BEGIN:VCALENDAR" in ics.text
+
+    signups = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/schedule/{schedule.json()[0]['public_id']}/signups"
+    )
+    assert signups.status_code == 401
+
+    entries = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/competition-categories/{category.json()['public_id']}/entries"
+    )
+    assert entries.status_code == 401
+
+    stats = await api_client.get(f"/api/hackathons/{hackathon.public_id}/stats")
+    assert stats.status_code == 401

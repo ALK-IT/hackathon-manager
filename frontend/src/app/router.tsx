@@ -21,6 +21,7 @@ import {
   RegistrationQuestionsSetupPage,
 } from '../features/registration'
 import { ProfilePage, ProfileSettingsPage } from '../features/profile'
+import { CertificateVerificationPage } from '../features/certificates'
 import { ManageRegistrationsPage } from '../features/registration/pages/ManageRegistrationsPage'
 import { AdminRoute } from './routes/AdminRoute'
 import { ProtectedRoute } from './routes/ProtectedRoute'
@@ -59,6 +60,10 @@ export function AppRouter() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/hackathons" element={<HackathonsPage />} />
+      <Route
+        path="/certificates/:certificateId"
+        element={<CertificateVerificationPage />}
+      />
       <Route
         path="/profile"
         element={

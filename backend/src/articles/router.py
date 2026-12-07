@@ -11,7 +11,7 @@ from src.articles.schemas import (
     ArticleWithAuthorResponse,
 )
 from src.articles.service import ArticleService
-from src.auth.dependencies import get_current_user
+from src.auth.dependencies import get_current_user, get_optional_current_user
 from src.auth.models import User
 from src.common.localization import normalize_language
 
@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/hackathons/{hackathon_public_id}/articles", tags
 @router.get("", response_model=list[ArticleWithAuthorResponse])
 async def list_articles(
     hackathon_public_id: uuid.UUID,
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User | None, Depends(get_optional_current_user)],
     service: Annotated[ArticleService, Depends(get_article_service)],
     accept_language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ) -> list[ArticleWithAuthorResponse]:
@@ -44,7 +44,7 @@ async def create_article(
 async def get_article(
     hackathon_public_id: uuid.UUID,
     article_public_id: uuid.UUID,
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User | None, Depends(get_optional_current_user)],
     service: Annotated[ArticleService, Depends(get_article_service)],
     accept_language: Annotated[str | None, Header(alias="Accept-Language")] = None,
 ) -> ArticleWithAuthorResponse:

@@ -69,12 +69,13 @@ class CompetitionService:
     async def list_categories(
         self,
         hackathon_public_id: uuid.UUID,
-        current_user: User,
+        current_user: User | None,
     ) -> list[CompetitionCategory]:
         hackathon = await self._get_hackathon(hackathon_public_id)
-        if can_manage_hackathon(hackathon, current_user):
+        if current_user is not None and can_manage_hackathon(hackathon, current_user):
             return await self.repository.list_categories_by_hackathon_id(hackathon.id)
-        await self._get_accepted_registration(hackathon_public_id, current_user)
+        if current_user is not None:
+            await self._get_accepted_registration(hackathon_public_id, current_user)
         return await self.repository.list_categories_by_hackathon_id(
             hackathon.id,
             visible_before=datetime.now(UTC),

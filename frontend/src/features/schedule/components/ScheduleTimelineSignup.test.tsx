@@ -50,7 +50,10 @@ describe('ScheduleTimeline signups', () => {
   }
 
   it('shows capacity and posts a signup that toggles the button to withdraw', async () => {
-    vi.mocked(signUpForScheduleItem).mockResolvedValue(undefined)
+    vi.mocked(signUpForScheduleItem).mockResolvedValue({
+      status: 'signed_up',
+      position: null,
+    })
     render(<ScheduleStateWrapper />)
 
     expect(screen.getByText('5/20 miejsc')).toBeInTheDocument()
@@ -60,11 +63,32 @@ describe('ScheduleTimeline signups', () => {
       expect(signUpForScheduleItem).toHaveBeenCalledWith('hackathon-id', 'item-1'),
     )
     expect(await screen.findByRole('button', { name: 'Wypisz się' })).toBeInTheDocument()
+    expect(screen.getByText('Zapisany')).toBeInTheDocument()
     expect(screen.getByText('6/20 miejsc')).toBeInTheDocument()
   })
 
+  it('renders the waitlist position when the signup is waitlisted', async () => {
+    vi.mocked(signUpForScheduleItem).mockResolvedValue({
+      status: 'waitlisted',
+      position: 1,
+    })
+    render(<ScheduleStateWrapper />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz się' }))
+
+    await waitFor(() =>
+      expect(signUpForScheduleItem).toHaveBeenCalledWith('hackathon-id', 'item-1'),
+    )
+    expect(await screen.findByText('W kolejce (pozycja 1)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Wypisz się' })).toBeInTheDocument()
+    expect(screen.getByText('5/20 miejsc')).toBeInTheDocument()
+  })
+
   it('withdraws the signup with DELETE and toggles back', async () => {
-    vi.mocked(signUpForScheduleItem).mockResolvedValue(undefined)
+    vi.mocked(signUpForScheduleItem).mockResolvedValue({
+      status: 'signed_up',
+      position: null,
+    })
     vi.mocked(cancelScheduleSignup).mockResolvedValue(undefined)
     render(<ScheduleStateWrapper />)
 
@@ -108,7 +132,7 @@ describe('ScheduleTimeline signups', () => {
     expect(screen.queryByRole('button', { name: 'Zapisz się' })).not.toBeInTheDocument()
   })
 
-  it('shows the fully booked state without a signup button', () => {
+  it('shows the fully booked badge but still allows joining the waitlist', () => {
     render(
       <ScheduleTimeline
         items={[{ ...item, signups_count: 20 }]}
@@ -119,7 +143,9 @@ describe('ScheduleTimeline signups', () => {
 
     expect(screen.getByText('20/20 miejsc')).toBeInTheDocument()
     expect(screen.getByText('Brak miejsc')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Zapisz się' })).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Zapisz się' }),
+    ).toBeInTheDocument()
   })
 
   it('shows no signup controls in manager mode', () => {

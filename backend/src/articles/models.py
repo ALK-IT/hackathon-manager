@@ -47,6 +47,12 @@ class Article(Base):
         index=True,
         nullable=True,
     )
+    is_announcement: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     title_i18n: Mapped[dict[str, str]] = mapped_column(

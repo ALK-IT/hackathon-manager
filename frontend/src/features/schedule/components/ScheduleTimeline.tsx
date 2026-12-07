@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Alert, Badge, Button, Card } from '../../../components/ui'
-import type { ScheduleItem } from '../types'
+import type { ScheduleItem, ScheduleSignupResult } from '../types'
 import { useTranslation } from '../../../i18n/useTranslation'
 import { resolveLocalizedText } from '../../../common/localization'
 import {
@@ -61,7 +61,7 @@ export function ScheduleTimeline({
 }: ScheduleTimelineProps) {
   const { language, t } = useTranslation()
   const [fallbackNow, setFallbackNow] = useState(0)
-  const [signedUp, setSignedUp] = useState<Record<string, boolean>>({})
+  const [signupStates, setSignupStates] = useState<Record<string, ScheduleSignupResult>>({})
   const [itemErrors, setItemErrors] = useState<Record<string, string | null>>({})
   const [busyItemId, setBusyItemId] = useState<string | null>(null)
 
@@ -75,22 +75,34 @@ export function ScheduleTimeline({
   async function handleToggleSignup(item: ScheduleItem) {
     if (!hackathonPublicId || busyItemId) return
 
-    const wasSignedUp = Boolean(signedUp[item.public_id])
+    const previousState = signupStates[item.public_id]
+    const wasSignedUp = Boolean(previousState)
     setBusyItemId(item.public_id)
     setItemErrors((current) => ({ ...current, [item.public_id]: null }))
 
     try {
       if (wasSignedUp) {
         await cancelScheduleSignup(hackathonPublicId, item.public_id)
-        setSignedUp((current) => ({ ...current, [item.public_id]: false }))
-        onItemChange?.({
-          ...item,
-          signups_count: Math.max(0, item.signups_count - 1),
+        setSignupStates((current) => {
+          const next = { ...current }
+          delete next[item.public_id]
+          return next
         })
+        if (previousState?.status === 'signed_up') {
+          onItemChange?.({
+            ...item,
+            signups_count: Math.max(0, item.signups_count - 1),
+          })
+        }
       } else {
-        await signUpForScheduleItem(hackathonPublicId, item.public_id)
-        setSignedUp((current) => ({ ...current, [item.public_id]: true }))
-        onItemChange?.({ ...item, signups_count: item.signups_count + 1 })
+        const result = await signUpForScheduleItem(hackathonPublicId, item.public_id)
+        setSignupStates((current) => ({
+          ...current,
+          [item.public_id]: result,
+        }))
+        if (result.status === 'signed_up') {
+          onItemChange?.({ ...item, signups_count: item.signups_count + 1 })
+        }
       }
     } catch (error) {
       if (
@@ -98,7 +110,10 @@ export function ScheduleTimeline({
         error instanceof ApiError &&
         error.errorCode === 'SCHEDULE_ALREADY_SIGNED_UP'
       ) {
-        setSignedUp((current) => ({ ...current, [item.public_id]: true }))
+        setSignupStates((current) => ({
+          ...current,
+          [item.public_id]: { status: 'signed_up', position: null },
+        }))
         return
       }
       if (
@@ -106,7 +121,11 @@ export function ScheduleTimeline({
         error instanceof ApiError &&
         error.errorCode === 'SCHEDULE_SIGNUP_NOT_FOUND'
       ) {
-        setSignedUp((current) => ({ ...current, [item.public_id]: false }))
+        setSignupStates((current) => {
+          const next = { ...current }
+          delete next[item.public_id]
+          return next
+        })
         return
       }
       setItemErrors((current) => ({
@@ -138,10 +157,10 @@ export function ScheduleTimeline({
                 item.description,
                 item.description_en,
               )
-              const isSignedUp = Boolean(signedUp[item.public_id])
+              const signupState = signupStates[item.public_id]
               const isFull =
                 item.capacity !== null &&
-                !isSignedUp &&
+                !signupState &&
                 item.signups_count >= item.capacity
 
               return (
@@ -175,10 +194,21 @@ export function ScheduleTimeline({
                     {canSignUp && !item.registration_opens && (
                       <Badge variant="warning">{t.scheduleSignupsClosed}</Badge>
                     )}
-                    {canSignUp && item.registration_opens && !isSignedUp && isFull && (
+                    {canSignUp && item.registration_opens && signupState && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {signupState.status === 'signed_up' ? (
+                          <Badge variant="success">{t.scheduleSignedUp}</Badge>
+                        ) : (
+                          <Badge variant="warning">
+                            {`${t.scheduleWaitlist} (${t.schedulePosition} ${signupState.position ?? '—'})`}
+                          </Badge>
+                        )}
+                      </div>
+                    )}
+                    {canSignUp && item.registration_opens && !signupState && isFull && (
                       <Badge variant="warning">{t.scheduleFullBadge}</Badge>
                     )}
-                    {canSignUp && item.registration_opens && (!isFull || isSignedUp) && (
+                    {canSignUp && item.registration_opens && !signupState && (
                       <Button
                         type="button"
                         variant="ghost"
@@ -186,7 +216,18 @@ export function ScheduleTimeline({
                         disabled={busyItemId === item.public_id}
                         onClick={() => void handleToggleSignup(item)}
                       >
-                        {isSignedUp ? t.scheduleWithdrawSignup : t.scheduleSignupButton}
+                        {t.scheduleSignupButton}
+                      </Button>
+                    )}
+                    {canSignUp && item.registration_opens && signupState && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="justify-self-start"
+                        disabled={busyItemId === item.public_id}
+                        onClick={() => void handleToggleSignup(item)}
+                      >
+                        {t.scheduleWithdrawSignup}
                       </Button>
                     )}
                     {itemErrors[item.public_id] && (

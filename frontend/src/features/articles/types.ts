@@ -10,6 +10,7 @@ export interface Article {
   title_en?: string | null
   content_en?: string | null
   is_published: boolean
+  is_announcement: boolean
   published_at: string | null
   created_at: string
   updated_at: string
@@ -22,4 +23,5 @@ export interface ArticlePayload {
   title_en?: string
   content_en?: string
   is_published?: boolean
+  is_announcement?: boolean
 }

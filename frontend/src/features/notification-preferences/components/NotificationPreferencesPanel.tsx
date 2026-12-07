@@ -13,6 +13,7 @@ const NOTIFICATION_KINDS: NotificationKind[] = [
   'competition_category_published',
   'team_changed',
   'schedule_item_added',
+  'signup_promoted',
 ]
 
 export function NotificationPreferencesPanel() {
@@ -96,6 +97,7 @@ export function NotificationPreferencesPanel() {
               competition_category_published: t.preference_competition_category_published,
               team_changed: t.preference_team_changed,
               schedule_item_added: t.preference_schedule_item_added,
+              signup_promoted: t.preference_signup_promoted,
             }
 
             return (

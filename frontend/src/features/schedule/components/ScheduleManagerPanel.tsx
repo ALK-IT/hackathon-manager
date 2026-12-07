@@ -474,14 +474,51 @@ export function ScheduleManagerPanel({ hackathonPublicId }: ScheduleManagerPanel
               <p className="text-sm text-muted-foreground">{t.scheduleSignupsEmpty}</p>
             )}
             {!isSignupsLoading && signups.length > 0 && (
-              <ul className="grid max-h-72 gap-2 overflow-y-auto">
-                {signups.map((signup) => (
-                  <li key={signup.public_id} className="grid text-sm">
-                    <span className="font-medium">{signup.name}</span>
-                    <span className="text-muted-foreground">{signup.email}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="grid max-h-72 gap-4 overflow-y-auto">
+                <section aria-label={t.scheduleSignupsList}>
+                  <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t.scheduleSignupsList}
+                  </h4>
+                  <ul className="grid gap-2">
+                    {signups
+                      .filter((signup) => (signup.status ?? 'signed_up') === 'signed_up')
+                      .map((signup) => (
+                        <li key={signup.public_id} className="grid text-sm">
+                          <span className="font-medium">{signup.name}</span>
+                          <span className="text-muted-foreground">{signup.email}</span>
+                        </li>
+                      ))}
+                  </ul>
+                </section>
+                {signups.some((signup) => signup.status === 'waitlisted') && (
+                  <section aria-label={t.scheduleWaitlistHeading}>
+                    <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                      {t.scheduleWaitlistHeading}
+                    </h4>
+                    <ul className="grid gap-2">
+                      {signups
+                        .filter((signup) => signup.status === 'waitlisted')
+                        .sort(
+                          (first, second) =>
+                            (first.position ?? Number.MAX_SAFE_INTEGER) -
+                            (second.position ?? Number.MAX_SAFE_INTEGER),
+                        )
+                        .map((signup) => (
+                          <li
+                            key={signup.public_id}
+                            className="flex flex-wrap items-center gap-2 text-sm"
+                          >
+                            <span className="font-medium">{signup.name}</span>
+                            <span className="text-muted-foreground">{signup.email}</span>
+                            <Badge variant="warning">
+                              {`${t.schedulePosition} ${signup.position ?? '—'}`}
+                            </Badge>
+                          </li>
+                        ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
             )}
             <div className="flex justify-end">
               <Button type="button" variant="ghost" onClick={() => setSignupsItem(null)}>

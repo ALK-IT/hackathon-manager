@@ -268,8 +268,9 @@ async def test_schedule_signup_flow_with_capacity(
 
     force_authenticate(other)
     full = await api_client.post(f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signup")
-    assert full.status_code == 409
-    assert full.json()["error_code"] == "SCHEDULE_ITEM_FULL"
+    assert full.status_code == 201
+    assert full.json()["status"] == "waitlisted"
+    assert full.json()["position"] == 1
 
     listed = await api_client.get(f"/api/hackathons/{hackathon.public_id}/schedule")
     assert listed.json()[0]["signups_count"] == 1
@@ -292,7 +293,8 @@ async def test_schedule_signup_flow_with_capacity(
         f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signups"
     )
     assert signups.status_code == 200
-    assert [u["email"] for u in signups.json()["items"]] == []
+    assert next(u["email"] for u in signups.json()["items"]).endswith("other@example.com")
+    assert signups.json()["items"][0]["status"] == "signed_up"
 
     force_authenticate(other)
     forbidden = await api_client.get(
@@ -333,3 +335,79 @@ async def test_schedule_signup_closed(
     )
     assert closed.status_code == 409
     assert closed.json()["error_code"] == "SCHEDULE_SIGNUP_CLOSED"
+
+
+async def test_schedule_waitlist_promotes_on_cancel(
+    api_client: AsyncClient,
+    session: AsyncSession,
+    force_authenticate: ForceAuthenticate,
+):
+    organizer = await create_user(session, "organizer@example.com")
+    hackathon = await create_hackathon(session, organizer)
+    first = await create_user(session, "first@example.com")
+    second = await create_user(session, "second@example.com")
+    session.add_all(
+        [
+            Registration(
+                user=first,
+                hackathon=hackathon,
+                status=RegistrationStatus.ACCEPTED,
+            ),
+            Registration(
+                user=second,
+                hackathon=hackathon,
+                status=RegistrationStatus.ACCEPTED,
+            ),
+        ]
+    )
+    await session.commit()
+
+    force_authenticate(organizer)
+    payload = schedule_payload(hackathon, title="Warsztaty")
+    payload["capacity"] = 1
+    created = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/schedule",
+        json=payload,
+    )
+    item_id = created.json()["public_id"]
+
+    force_authenticate(first)
+    signed = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signup"
+    )
+    assert signed.status_code == 201
+    assert signed.json() == {"status": "signed_up", "position": None}
+
+    force_authenticate(second)
+    waitlisted = await api_client.post(
+        f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signup"
+    )
+    assert waitlisted.status_code == 201
+    assert waitlisted.json() == {"status": "waitlisted", "position": 1}
+
+    force_authenticate(first)
+    cancelled = await api_client.delete(
+        f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signup"
+    )
+    assert cancelled.status_code == 204
+
+    notifications = list(
+        await session.scalars(
+            select(Notification).where(
+                Notification.user_id == second.id,
+                Notification.kind == "signup_promoted",
+            )
+        )
+    )
+    assert len(notifications) == 1
+    assert notifications[0].title == "Warsztaty"
+
+    force_authenticate(organizer)
+    signups = await api_client.get(
+        f"/api/hackathons/{hackathon.public_id}/schedule/{item_id}/signups"
+    )
+    assert signups.json()["items"][0]["email"].endswith("second@example.com")
+    assert signups.json()["items"][0]["status"] == "signed_up"
+
+    listed = await api_client.get(f"/api/hackathons/{hackathon.public_id}/schedule")
+    assert listed.json()[0]["signups_count"] == 1

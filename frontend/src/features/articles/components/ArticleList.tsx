@@ -41,9 +41,14 @@ export function ArticleList({ hackathonPublicId, isManager = false }: ArticleLis
         const data = await listArticles(hackathonPublicId, controller.signal)
         if (!controller.signal.aborted) {
           setArticles(
-            [...data].sort(
-              (first, second) => Date.parse(second.created_at) - Date.parse(first.created_at),
-            ),
+            [...data]
+              .sort(
+                (first, second) => Date.parse(second.created_at) - Date.parse(first.created_at),
+              )
+              .sort(
+                (first, second) =>
+                  Number(Boolean(second.is_announcement)) - Number(Boolean(first.is_announcement)),
+              ),
           )
         }
       } catch (requestError) {
@@ -95,6 +100,9 @@ export function ArticleList({ hackathonPublicId, isManager = false }: ArticleLis
                     {resolveLocalizedText(language, article.title, article.title_en)}
                   </h3>
                   {isNewArticle(article, now) && <Badge>{t.articlesNew}</Badge>}
+                  {article.is_announcement && (
+                    <Badge variant="success">{t.announcement}</Badge>
+                  )}
                   {isManager && !article.is_published && (
                     <Badge variant="warning">{t.draft}</Badge>
                   )}

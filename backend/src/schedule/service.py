@@ -12,13 +12,12 @@ from src.notifications.service import NotificationService
 from src.schedule.exceptions import (
     InvalidScheduleItemError,
     ScheduleAlreadySignedUpError,
-    ScheduleItemFullError,
     ScheduleItemNotFoundError,
     SchedulePermissionDeniedError,
     ScheduleSignupClosedError,
     ScheduleSignupNotFoundError,
 )
-from src.schedule.models import ScheduleItem, ScheduleSignup
+from src.schedule.models import ScheduleItem, ScheduleSignup, SignupStatus
 from src.schedule.repository import ScheduleRepository
 from src.schedule.schemas import ScheduleItemCreate, ScheduleItemUpdate
 
@@ -39,7 +38,7 @@ class ScheduleService:
     async def list_items(
         self,
         hackathon_public_id: uuid.UUID,
-        current_user: User,
+        current_user: User | None,
     ) -> list[ScheduleItem]:
         hackathon = await self._get_hackathon(hackathon_public_id)
         items = await self.repository.list_by_hackathon_id(hackathon.id)
@@ -144,6 +143,23 @@ class ScheduleService:
         if not (hackathon.start_date < starts_at and ends_at <= hackathon.end_date):
             raise InvalidScheduleItemError()
 
+    async def _promote_first_waitlisted(
+        self,
+        item: ScheduleItem,
+        hackathon: Hackathon,
+    ) -> None:
+        promoted = await self.repository.first_waitlisted_for_update(item.id)
+        if promoted is None:
+            return
+        promoted.status = SignupStatus.SIGNED_UP
+        promoted.position = None
+        await self.notification_service.notify_signup_promoted(
+            user_id=promoted.user_id,
+            hackathon_name=hackathon.name,
+            hackathon_public_id=hackathon.public_id,
+            item_title=item.title,
+        )
+
     async def _get_hackathon(self, public_id: uuid.UUID) -> Hackathon:
         hackathon = await self.hackathon_repository.get_active_by_public_id(public_id)
         if hackathon is None:
@@ -216,11 +232,19 @@ class ScheduleService:
         existing = await self.repository.get_signup(item.id, current_user.id)
         if existing is not None:
             raise ScheduleAlreadySignedUpError()
+        waitlisted = False
+        position = None
         if item.capacity is not None:
             count = await self.repository.count_signups(item.id)
             if count >= item.capacity:
-                raise ScheduleItemFullError()
-        signup = ScheduleSignup(item_id=item.id, user_id=current_user.id)
+                waitlisted = True
+                position = await self.repository.next_waitlist_position(item.id)
+        signup = ScheduleSignup(
+            item_id=item.id,
+            user_id=current_user.id,
+            status=(SignupStatus.WAITLISTED if waitlisted else SignupStatus.SIGNED_UP),
+            position=position,
+        )
         try:
             await self.repository.add_signup(signup)
             await self.repository.commit()
@@ -235,13 +259,15 @@ class ScheduleService:
         item_public_id: uuid.UUID,
         current_user: User,
     ) -> None:
-        await self._get_hackathon(hackathon_public_id)
+        hackathon = await self._get_hackathon(hackathon_public_id)
         item = await self._get_item(item_public_id, hackathon_public_id)
         signup = await self.repository.get_signup(item.id, current_user.id)
         if signup is None:
             raise ScheduleSignupNotFoundError()
         try:
             await self.repository.delete_signup(signup)
+            if signup.status == SignupStatus.SIGNED_UP and item.capacity is not None:
+                await self._promote_first_waitlisted(item, hackathon)
             await self.repository.commit()
         except SQLAlchemyError:
             await self.repository.rollback()

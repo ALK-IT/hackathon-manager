@@ -14,6 +14,9 @@ from src.registration.exceptions import RegistrationNotFoundError
 from src.registration.models import RegistrationStatus
 from src.registration.repository import RegistrationRepository
 from src.teams.exceptions import (
+    TeamApplicationClosedError,
+    TeamApplicationExistsError,
+    TeamApplicationNotFoundError,
     TeamChangeLockedError,
     TeamDeletionBlockedError,
     TeamFullError,
@@ -21,10 +24,11 @@ from src.teams.exceptions import (
     TeamMemberMismatchError,
     TeamNameAlreadyExistsError,
     TeamNotFoundError,
+    TeamNotRecruitingError,
     TeamPermissionDeniedError,
     TeamsDisabledError,
 )
-from src.teams.models import Team
+from src.teams.models import Team, TeamApplication, TeamApplicationStatus
 from src.teams.repository import TeamRepository
 from src.teams.schemas import TeamCreateRequest, TeamJoinRequest, TeamSelection
 from src.teams.utils import generate_join_code
@@ -312,3 +316,169 @@ class TeamService:
     def _ensure_teams_enabled(hackathon: Hackathon) -> None:
         if not hackathon.teams_enabled:
             raise TeamsDisabledError()
+
+    async def list_board(
+        self,
+        hackathon_public_id: uuid.UUID,
+        current_user: User,
+    ) -> list[tuple[Team, int]]:
+        hackathon = await self._get_hackathon(hackathon_public_id)
+        self._ensure_teams_enabled(hackathon)
+        return await self.repository.list_recruiting_with_counts(hackathon.id)
+
+    async def manager_set_recruiting(
+        self,
+        hackathon_public_id: uuid.UUID,
+        team_public_id: uuid.UUID,
+        recruiting: bool,
+        current_user: User,
+    ) -> Team:
+        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        team = await self._get_team(team_public_id, hackathon.id)
+        team.recruiting = recruiting
+        try:
+            await self._commit()
+        except SQLAlchemyError:
+            await self._rollback()
+            raise
+        return team
+
+    async def apply_to_team(
+        self,
+        hackathon_public_id: uuid.UUID,
+        team_public_id: uuid.UUID,
+        message: str | None,
+        current_user: User,
+    ) -> TeamApplication:
+        hackathon = await self._get_hackathon(hackathon_public_id)
+        self._ensure_teams_enabled(hackathon)
+        if datetime.now(UTC) >= hackathon.end_date:
+            raise TeamChangeLockedError()
+        team = await self._get_team(team_public_id, hackathon.id)
+        if not team.recruiting:
+            raise TeamNotRecruitingError()
+        if await self.repository.count_active_members(team.id) >= hackathon.max_team_size:
+            raise TeamFullError()
+        if await self.repository.get_application(team.id, current_user.id) is not None:
+            raise TeamApplicationExistsError()
+        registration = await self.repository.get_registration_by_user_and_hackathon(
+            current_user.id, hackathon.id
+        )
+        if registration is None or registration.status is not RegistrationStatus.ACCEPTED:
+            raise TeamMemberMismatchError()
+        application = TeamApplication(
+            team_id=team.id,
+            user_id=current_user.id,
+            message=message,
+        )
+        try:
+            await self.repository.add_application(application)
+            await self._commit()
+            return application
+        except SQLAlchemyError:
+            await self._rollback()
+            raise
+
+    async def withdraw_application(
+        self,
+        hackathon_public_id: uuid.UUID,
+        team_public_id: uuid.UUID,
+        current_user: User,
+    ) -> None:
+        hackathon = await self._get_hackathon(hackathon_public_id)
+        team = await self._get_team(team_public_id, hackathon.id)
+        application = await self.repository.get_application(team.id, current_user.id)
+        if application is None:
+            raise TeamApplicationNotFoundError()
+        if application.status is not TeamApplicationStatus.PENDING:
+            raise TeamApplicationClosedError()
+        try:
+            await self.repository.delete_application(application)
+            await self._commit()
+        except SQLAlchemyError:
+            await self._rollback()
+            raise
+
+    async def list_applications(
+        self,
+        hackathon_public_id: uuid.UUID,
+        team_public_id: uuid.UUID,
+        current_user: User,
+    ) -> list[TeamApplication]:
+        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        team = await self._get_team(team_public_id, hackathon.id)
+        return await self.repository.list_applications_with_users(team.id)
+
+    async def decide_application(
+        self,
+        hackathon_public_id: uuid.UUID,
+        team_public_id: uuid.UUID,
+        application_public_id: uuid.UUID,
+        accept: bool,
+        current_user: User,
+    ) -> TeamApplication:
+        hackathon = await self._get_managed_hackathon(hackathon_public_id, current_user)
+        self._ensure_teams_enabled(hackathon)
+        if datetime.now(UTC) >= hackathon.end_date:
+            raise TeamChangeLockedError()
+        team = await self._get_team(team_public_id, hackathon.id)
+        application = await self.repository.get_application_by_public_id(application_public_id)
+        if application is None or application.team_id != team.id:
+            raise TeamApplicationNotFoundError()
+        if application.status is not TeamApplicationStatus.PENDING:
+            raise TeamApplicationClosedError()
+        if accept:
+            await self._accept_application(hackathon, team, application)
+        else:
+            application.status = TeamApplicationStatus.DECLINED
+        try:
+            await self._commit()
+        except SQLAlchemyError:
+            await self._rollback()
+            raise
+        return application
+
+    async def _accept_application(
+        self,
+        hackathon: Hackathon,
+        team: Team,
+        application: TeamApplication,
+    ) -> None:
+        await self.repository.lock_teams([team.id])
+        if await self.repository.count_active_members(team.id) >= hackathon.max_team_size:
+            raise TeamFullError()
+        registration = await self.repository.get_registration_by_user_and_hackathon(
+            application.user_id, hackathon.id
+        )
+        if registration is None or registration.status is not RegistrationStatus.ACCEPTED:
+            raise TeamMemberMismatchError()
+        old_team_id = registration.team_id
+        if old_team_id is not None and old_team_id != team.id:
+            await self.delete_empty_team_without_history(old_team_id)
+        registration.team_id = team.id
+        application.status = TeamApplicationStatus.ACCEPTED
+        if self.notification_service is not None:
+            await self.notification_service.notify_team_changed(
+                user_id=registration.user_id,
+                hackathon_name=hackathon.name,
+                hackathon_public_id=hackathon.public_id,
+                team_name=team.name,
+            )
+
+    async def _get_hackathon(self, public_id: uuid.UUID) -> Hackathon:
+        hackathon = await self.hackathon_repository.get_active_by_public_id(public_id)
+        if hackathon is None:
+            raise HackathonNotFoundError()
+        return hackathon
+
+    async def _get_team(
+        self,
+        team_public_id: uuid.UUID,
+        hackathon_id: int,
+    ) -> Team:
+        team = await self.repository.get_team_in_hackathon_by_public_id(
+            team_public_id, hackathon_id
+        )
+        if team is None:
+            raise TeamNotFoundError()
+        return team

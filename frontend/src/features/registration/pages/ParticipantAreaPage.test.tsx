@@ -8,6 +8,9 @@ vi.mock('../api/registrationApi', () => ({
   getParticipantArea: vi.fn(),
   saveTaskSubmission: vi.fn(),
 }))
+vi.mock('../../articles/api/articlesApi', () => ({
+  listArticles: vi.fn().mockResolvedValue([]),
+}))
 vi.mock('../../resources/components/HackathonResourcesPanel', () => ({
   HackathonResourcesPanel: ({ hackathonPublicId }: { hackathonPublicId: string }) => (
     <div>Panel zasobów: {hackathonPublicId}</div>

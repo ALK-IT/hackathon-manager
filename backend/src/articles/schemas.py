@@ -21,6 +21,7 @@ class ArticleCreate(BaseModel):
     title_en: str | None = Field(default=None, max_length=200)
     content_en: str | None = Field(default=None, max_length=20_000)
     is_published: bool = False
+    is_announcement: bool = False
 
     _normalize_title = field_validator("title", mode="before")(_normalize_text)
     _normalize_content = field_validator("content", mode="before")(_normalize_text)
@@ -34,6 +35,7 @@ class ArticleUpdate(BaseModel):
     title_en: str | None = Field(default=None, max_length=200)
     content_en: str | None = Field(default=None, max_length=20_000)
     is_published: bool | None = None
+    is_announcement: bool | None = None
 
     _normalize_title = field_validator("title", mode="before")(_normalize_text)
     _normalize_content = field_validator("content", mode="before")(_normalize_text)
@@ -56,6 +58,7 @@ class ArticleResponse(BaseModel):
     title_en: str | None = None
     content_en: str | None = None
     is_published: bool
+    is_announcement: bool = False
     published_at: datetime | None
     created_at: datetime
     updated_at: datetime
@@ -80,6 +83,7 @@ class ArticleWithAuthorResponse(ArticleResponse):
             title_en=article.title_i18n.get("en"),
             content_en=article.content_i18n.get("en"),
             is_published=article.is_published,
+            is_announcement=article.is_announcement,
             published_at=article.published_at,
             created_at=article.created_at,
             updated_at=article.updated_at,
